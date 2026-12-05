@@ -7680,7 +7680,7 @@ const HUNTS = {
     { id: 'redants', icon: 'catch', name: 'Red tide', text: 'Defeat 8 red ants or red soldiers', goal: 8, coins: 12, on: 'kill', test: kills('redant', 'redsoldier') },
     { id: 'dodges', icon: 'dodge', name: 'Quick feet', text: 'Dodge 10 attacks', goal: 10, coins: 15, on: 'dodge' },
     { id: 'opens', icon: 'open', name: 'Wide open', text: 'Hit 10 attackers while they are open', goal: 10, coins: 15, on: 'open' },
-    { id: 'mandible', icon: 'boss', name: 'Old Mandible', text: 'Boss west of home. Meet it as your 2nd or 3rd morph', goal: 1, coins: 40, state: () => bossesBeaten().includes('boss_mandible') },
+    { id: 'mandible', icon: 'boss', name: 'Old Mandible', text: 'Boss near home. Follow BOSS on the compass as your 2nd or 3rd morph', goal: 1, coins: 40, state: () => bossesBeaten().includes('boss_mandible') },
     { id: 'weakkills', icon: 'weak', name: 'Sharp eye', text: 'Finish off 5 creatures with a weak point', goal: 5, coins: 20, on: 'kill', test: (e) => e.weak },
     { id: 'shells', icon: 'shell', name: 'Shell cracker', text: 'Break open 2 shells', goal: 2, coins: 20, on: 'shell' },
     { id: 'climb', icon: 'climb', name: 'High climber', text: 'Climb 20 cm off the ground', goal: 1, coins: 20, state: () => P.grounded && !inForest(P.pos) && (P.pos.y - heightAt(P.pos.x, P.pos.z)) * CM_PER_UNIT >= 20 },
