@@ -40,7 +40,8 @@ button:disabled{opacity:.4;cursor:default}
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
 #compass div{position:absolute;top:2px;white-space:nowrap;transform:translateX(-50%);text-align:center;line-height:1.35}
 #cross{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-3px;border-radius:50%;background:rgba(255,250,220,.85);box-shadow:0 0 3px #000}
-#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:30px;letter-spacing:.22em;opacity:0;transition:opacity 1s;white-space:nowrap}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:30px;letter-spacing:.22em;opacity:0;transition:opacity .3s;white-space:nowrap}
+#toast.tip{font-size:17px;letter-spacing:.04em;white-space:normal;width:min(520px,70vw);text-align:center;line-height:1.45;padding:10px 18px;border-radius:14px;background:rgba(10,18,6,.78);border:1px solid rgba(225,215,140,.45)}
 #toast.show{opacity:.95}
 #hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-size:13px;opacity:.85;white-space:nowrap}
 #stam{position:absolute;left:50%;bottom:52px;width:180px;height:5px;margin-left:-90px;background:rgba(0,0,0,.45);border-radius:3px;transition:opacity .5s}
@@ -165,6 +166,16 @@ body.touch #ability .cd,body.touch #ability .wing{margin-left:auto;margin-right:
 @media (max-width:1000px){body.touch #compass{top:calc(70px + env(safe-area-inset-top));width:300px}
  body.touch #target{top:120px} body.touch #ability{bottom:calc(100% - 190px)}}
 #looks button{min-width:46px;padding:11px 0;font-size:16px}
+.warn.now{color:#ff3b26;font-size:48px;text-shadow:0 0 10px #fff,0 2px 4px #000}
+.warn.open{color:#a6ff7a;font:bold 17px 'Trebuchet MS',sans-serif;letter-spacing:.14em;text-shadow:0 1px 4px #000}
+#heat{font-size:11px;letter-spacing:.2em;color:#ff9a6a;margin:-3px 0 7px;min-height:14px}
+#charge{position:absolute;left:50%;top:calc(50% + 18px);width:80px;height:7px;margin-left:-40px;display:none;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden}
+#charge i{display:block;height:100%;width:0}
+#t-dodge{right:254px;bottom:32px;width:84px;height:84px}
+#t-dodge.wait{opacity:.4}
+#helplist .card{text-align:left;padding:10px 16px}
+#helplist b{font-size:15px;letter-spacing:.1em;color:#ffe08a}
+#helplist p{margin:5px 0 2px;font-size:14px;line-height:1.55}
 .areahead{grid-column:1/-1;margin:16px 0 2px;padding:9px 0;font-size:17px;letter-spacing:.28em;color:#ffe08a;border-bottom:2px solid rgba(225,215,140,.4)}
 .screen{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 #touch{position:absolute;left:0;right:0;top:0;bottom:env(safe-area-inset-bottom)}
@@ -185,14 +196,15 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
    <button class="wide touchonly" id="fullmenu">Full screen</button>
    <button class="wide" data-view="tree">Creature Tree</button>
    <button class="wide" data-view="index">Creature Index</button>
+   <button class="wide" data-view="help">How to Play</button>
    <button class="wide" data-view="settings">Graphics &amp; Options</button>
    <button class="wide admin" data-view="admin">Admin</button>
   </div>
   <div id="lastrun" class="hidden"></div>
   <div id="loading">Needs an internet connection the first time</div>
-  <div class="keys">WASD move &middot; Mouse look &middot; Shift dash &middot; Space jump &middot; Left click bite &middot; Q / right click special &middot; C stop flying &middot; M morph &middot; E struggle &middot; F full screen &middot; Esc menu<br>
-  <b>Controller:</b> sticks move and look &middot; Cross/A jump &middot; Square/X bite &middot; Triangle/Y special &middot; Circle/B stop flying &middot; D-pad up morph &middot; L3 run on/off &middot; L1/R1 zoom &middot; Options pause</div>
-  <div class="keys touchkeys"><b>Touch:</b> left thumb moves &middot; drag on the right to look &middot; two fingers zoom &middot; buttons bite, jump, special and run<br>
+  <div class="keys">WASD move &middot; Mouse look &middot; Shift dash &middot; R dodge &middot; Space jump &middot; Left click bite, hold for a heavy blow &middot; Q / right click special &middot; C stop flying &middot; M morph &middot; E struggle &middot; F full screen &middot; Esc menu<br>
+  <b>Controller:</b> sticks move and look &middot; Cross/A jump &middot; Square/X bite, hold for heavy &middot; Triangle/Y special &middot; Circle/B dodge (stop flying in the air) &middot; L2 sprint &middot; D-pad up morph &middot; L3 run on/off &middot; L1/R1 zoom &middot; Options pause</div>
+  <div class="keys touchkeys"><b>Touch:</b> left thumb moves &middot; drag on the right to look &middot; two fingers zoom &middot; buttons bite, dodge, jump, special and run &middot; hold Bite for a heavy blow<br>
   Tap Jump twice to fly, hold it to rise</div>
  </section>
  <section id="v-tree" class="hidden">
@@ -226,6 +238,11 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div id="index"></div>
   <button class="back" data-view="home">Back</button>
  </section>
+ <section id="v-help" class="hidden">
+  <h1 class="small">HOW TO PLAY</h1>
+  <div id="helplist"></div>
+  <button class="back" data-view="home">Back</button>
+ </section>
  <section id="v-settings" class="hidden">
   <h1 class="small">GRAPHICS &amp; OPTIONS</h1>
   <div class="card"><div class="lbl">GRAPHICS</div>
@@ -240,7 +257,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
  <section id="v-admin" class="hidden">
   <h1 class="small">ADMIN</h1><div class="sub">TESTING TOOLS</div>
   <div class="card"><div class="lbl">SPAWN IN FRONT OF YOU</div><div class="row" id="spawnrow"></div>
-   <div class="row"><button id="encounter">Start an encounter</button><button id="fight">Start a fight</button><button id="god">God mode: off</button><button id="freeze">Freeze creatures: off</button></div>
+   <div class="row"><button id="encounter">Start an encounter</button><button id="elite">Send an elite hunter</button><button id="heatup">Raise the danger</button><button id="tipsagain">Show tips again</button><button id="fight">Start a fight</button><button id="god">God mode: off</button><button id="freeze">Freeze creatures: off</button></div>
    <div class="row" id="ambushrow"></div></div>
   <div class="card"><div class="lbl">BECOME</div><div class="row" id="becomerow"></div>
    <div class="row"><button id="fillxp">Fill the morph bar</button></div></div>
@@ -259,10 +276,12 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
  <button id="fullhud" class="touchonly">Full screen</button>
  <div id="compass"></div>
  <div id="cross"></div>
+ <div id="charge"><i></i></div>
  <div id="touch">
   <div id="stickbase"><div id="stickknob"></div></div>
   <div class="tbtn" id="t-bite">BITE</div>
   <div class="tbtn" id="t-jump">JUMP</div>
+  <div class="tbtn" id="t-dodge">DODGE</div>
   <div class="tbtn" id="t-special">SPECIAL</div>
   <div class="tbtn" id="t-run">RUN</div>
   <div class="tbtn hidden" id="t-land">STOP<br>FLYING</div>
@@ -273,7 +292,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
  <div id="hint"></div>
  <div id="fps"></div>
  <div id="hurt"></div>
- <div id="vitals"><div id="points">POINTS 0</div><span>HEALTH</span><div class="bar"><i id="hpbar"></i></div><span id="morphlabel">MORPH</span><div class="bar"><i id="foodbar"></i></div></div>
+ <div id="vitals"><div id="points">POINTS 0</div><div id="heat"></div><span>HEALTH</span><div class="bar"><i id="hpbar"></i></div><span id="morphlabel">MORPH</span><div class="bar"><i id="foodbar"></i></div></div>
  <div id="target"><b></b><div class="bar"><i></i></div></div>
  <div id="marks"></div>
  <div id="hitnote"></div>
@@ -2083,6 +2102,7 @@ const P = {
   vel: V3(), grounded: false, water: false, thin: false, speed: 0, stamina: 1, tired: false, stun: 0, burst: 0, burrow: 0, bite: 0, stepT: 0, rippleT: 0,
   heading: V3(), latch: false, lastIn: null, turn: 0,
   r: 0.5, flying: false, wing: 1, cd: 0, shield: 0, stealth: 0, strikeT: 0, struck: false, spraying: 0, tick: 0,
+  dodge: 0, safe: 0, dodgeCd: 0, dodgeDir: V3(), charge: 0, heavyCd: 0,
 };
 // The camera never tilts: it is a yaw and a pitch in the world. On steep surfaces it stops following the
 // ant's footing and instead swings round to watch from the side, pulled back (climb mode).
@@ -2090,12 +2110,12 @@ const C = {
   yaw: Math.atan2(0.6, -0.8), pitch: 0.28, dist: 5.2, cur: 5.2, target: V3(), normal: V3(0, 1, 0),
   climb: false, k: 0, steepT: 0, flatT: 0, settle: 0, goalYaw: 0, goalPitch: 0.28, ceil: false, userT: 0, looked: false,
 };
-const input = { keys: new Set(), mx: 0, my: 0, jump: false, bite: false, special: false, land: false, struggle: false, sens: 1, invert: false };
-const pad = { lx: 0, ly: 0, rx: 0, ry: 0, dash: false, run: false, rise: false, zoom: 0, active: false, name: '', prev: [] };
+const input = { keys: new Set(), mx: 0, my: 0, jump: false, bite: false, mouseBite: false, dodge: false, special: false, land: false, struggle: false, sens: 1, invert: false };
+const pad = { lx: 0, ly: 0, rx: 0, ry: 0, dash: false, bite: false, run: false, rise: false, zoom: 0, active: false, name: '', prev: [] };
 // fingers on a touch screen (see 09c_touch)
 const touch = {
   on: matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.userAgent),
-  lx: 0, ly: 0, run: false, rise: false, at: 0,
+  lx: 0, ly: 0, run: false, rise: false, bite: false, at: 0,
 };
 let ant = null;
 
@@ -2227,8 +2247,8 @@ function updatePlayer(dt) {
   C.pitch = clamp(C.pitch + lookY, -1.15, 1.35);
   if (pad.zoom) C.dist = clamp(C.dist * (1 + pad.zoom * dt * 1.4), 2.2, 18);
   input.mx = input.my = 0;
-  if (updateWater(dt)) { updateCamera(dt); return; }
-  if (LIFE.dead > 0) { input.jump = input.bite = input.special = false; P.speed = 0; updateCamera(dt); return; }
+  if (updateWater(dt)) { input.dodge = false; P.charge = 0; updateCamera(dt); return; }
+  if (LIFE.dead > 0) { input.jump = input.bite = input.special = input.dodge = false; P.charge = 0; P.speed = 0; updateCamera(dt); return; }
   if (updateHeld(dt)) { updateCamera(dt); return; }
   input.struggle = false;
 
@@ -2278,6 +2298,9 @@ function updatePlayer(dt) {
 
   if (input.bite) { if (P.bite <= 0) { P.bite = 1; sfxBite(); playerBite(); } input.bite = false; }
   P.bite = Math.max(0, P.bite - dt * 4);
+  speed *= updateHeavy(dt);
+  P.dodge = Math.max(0, P.dodge - dt); P.safe = Math.max(0, P.safe - dt); P.dodgeCd = Math.max(0, P.dodgeCd - dt);
+  if (input.dodge) { input.dodge = false; startDodge(moving ? _move : null); }
   updateSpecial(dt);
   if (input.land) {   // stop flying and drop
     input.land = false;
@@ -2289,31 +2312,34 @@ function updatePlayer(dt) {
   const before = P.pos.clone(), upBefore = P.up.clone();
   rayNeed = needFor(P.r);
   if (P.grounded) {
-    const dir = _move.clone();
-    if (moving) {
+    // a dodge is a short burst that keeps you facing the same way
+    const dodging = P.dodge > 0, pace = dodging ? dodgeSpeed() : speed;
+    const dir = (dodging ? P.dodgeDir : _move).clone();
+    if (moving || dodging) {
       flatten(dir, P.up).normalize();
       // turn the body toward the way it is walking
-      P.fwd.lerp(dir, Math.min(1, dt * 14));
+      if (!dodging) P.fwd.lerp(dir, Math.min(1, dt * 14));
       if (P.fwd.lengthSq() < 0.05) P.fwd.copy(dir);
-      let left = speed * dt;
+      const total = pace * dt;
+      let left = total;
       while (left > 1e-4) {
         const s = Math.min(left, 0.18);
         left -= s;
         const from = sp.climbs ? null : { pos: P.pos.clone(), up: P.up.clone(), fwd: P.fwd.clone() };
-        if (!surfaceStep(s, dir, dt * (s / (speed * dt)))) {
+        if (!surfaceStep(s, dir, dt * (s / total))) {
           P.grounded = false;
-          P.vel.copy(dir).multiplyScalar(speed * 0.7);
+          P.vel.copy(dir).multiplyScalar(pace * 0.7);
           break;
         }
         // one that cannot climb stops at a wall, and drops off an edge
         if (from && P.up.y < 0.55 && P.up.y < from.up.y) {
           const over = P.pos.y < from.pos.y - 0.02;
           P.pos.copy(from.pos); P.up.copy(from.up); P.fwd.copy(from.fwd);
-          if (over) { P.grounded = false; P.vel.copy(dir).multiplyScalar(speed * 0.7); P.pos.addScaledVector(dir, 0.25); }
+          if (over) { P.grounded = false; P.vel.copy(dir).multiplyScalar(pace * 0.7); P.pos.addScaledVector(dir, 0.25); }
           break;
         }
       }
-      P.heading.copy(dir);
+      if (dodging) P.dodgeDir.copy(dir); else P.heading.copy(dir);
     } else {
       // standing still: stay seated on the surface
       _o2.copy(P.pos).addScaledVector(P.up, 0.5);
@@ -2381,9 +2407,35 @@ function updatePlayer(dt) {
   // visual up follows the physics up quickly but without snapping
   P.vUp.lerp(P.up, Math.min(1, dt * (P.thin ? 8 : 13))).normalize();
   const vf = flatten(P.fwd.clone(), P.vUp).normalize();
-  ant.update(dt, { pos: P.pos, up: P.vUp, fwd: vf, speed: P.speed, grounded: P.grounded, time: U.time.value, bite: P.bite });
+  ant.update(dt, { pos: P.pos, up: P.vUp, fwd: vf, speed: P.speed, grounded: P.grounded, time: U.time.value, bite: P.bite > 0 ? P.bite : P.charge > CHARGE_SHOW ? 0.8 : 0 });
   checkWater(dt);
   updateCamera(dt);
+}
+
+// ---------- dodge and heavy bite
+const CHARGE_SHOW = 0.2, CHARGE_FULL = 0.65, DODGE_WAIT = 1.1;
+const dodgeSpeed = () => (P.sp.speed * 2.6 + extraSize() * 2) * (1 - legsLost() * 0.08);
+// a quick burst the way you are steering (backwards if you are not); for a moment nothing can touch you
+function startDodge(wish) {
+  if (P.dodgeCd > 0 || P.stun > 0 || P.burrow > 0 || P.shield > 0) return;
+  P.dodgeDir.copy(wish || P.fwd);
+  if (!wish) P.dodgeDir.negate();
+  P.dodge = 0.2; P.safe = 0.38; P.dodgeCd = DODGE_WAIT; P.charge = 0;
+  if (!P.grounded) P.vel.addScaledVector(P.dodgeDir, P.sp.speed * 2);
+  spray(P.pos, 0xb8a888, 8, 3, true);
+  sfx('leap');
+}
+// hold bite and let go once the bar is full. Returns how much the effort slows you
+function updateHeavy(dt) {
+  P.heavyCd = Math.max(0, P.heavyCd - dt);
+  const holding = input.mouseBite || pad.bite || touch.bite;
+  if (P.stun > 0 || P.burrow > 0 || P.heavyCd > 0) P.charge = 0;
+  else if (holding) P.charge += dt;
+  else {
+    if (P.charge >= CHARGE_FULL) { P.bite = 1; P.heavyCd = 0.8; sfxBite(); sfx('snap', null, 1.5); playerBite(2.5); }
+    P.charge = 0;
+  }
+  return P.charge > CHARGE_SHOW ? 0.5 : 1;
 }
 
 // watch for the ant climbing, and pick a side-on view that will not wobble with its footing
@@ -2508,7 +2560,8 @@ const PARTS = {
 function partPos(c, pt, out) {
   const f = pt.seg !== undefined && c.segs ? c.segs[Math.min(pt.seg, c.nseg - 1)] : c;
   _cx.crossVectors(f.up, f.fwd).normalize();
-  return out.copy(f.pos).addScaledVector(_cx, pt.p.x).addScaledVector(f.up, pt.p.y).addScaledVector(f.fwd, pt.p.z);
+  const k = c.k || 1;   // an elite is a larger one
+  return out.copy(f.pos).addScaledVector(_cx, pt.p.x * k).addScaledVector(f.up, pt.p.y * k).addScaledVector(f.fwd, pt.p.z * k);
 }
 // tear a leg off: it flies, and the creature limps from then on
 function severLeg(c, i) {
@@ -2528,7 +2581,7 @@ function severLeg(c, i) {
   c.lost[i] = true;
   const hip = partPos(c, { p: leg.hip.clone().multiplyScalar(K) }, V3()), foot = c.feet[i].p.clone();
   const knee = hip.clone().add(foot).multiplyScalar(0.5).addScaledVector(c.up, L.bone * K * 0.6);
-  flingBit(hip, knee, L.thick * K, L.color, c.pos); flingBit(knee, foot, L.thick * K * 0.7, L.color, c.pos);
+  flingBit(hip, knee, L.thick * K * (c.k || 1), L.color, c.pos); flingBit(knee, foot, L.thick * K * (c.k || 1) * 0.7, L.color, c.pos);
   spray(hip, ICHOR[c.kind], 14, 6);
   return true;
 }
@@ -2686,7 +2739,7 @@ function drawBeast(c, dt, time, detail) {
   _cx.crossVectors(c.vu, c.vf).normalize();
   _basis.makeBasis(_cx, c.vu, c.vf);
   _cq.setFromRotationMatrix(_basis);
-  const def = BEASTS[c.kind], K = def.scale || 1;   // big creatures are small models drawn larger
+  const def = BEASTS[c.kind], K = (def.scale || 1) * (c.k || 1);   // big creatures are small models drawn larger
   _body.compose(c.pos, _cq, _one.setScalar(K));
   const moving = c.vel > 0.2, gait = def.gait;
   // the step rhythm follows how fast it is really going
@@ -2709,6 +2762,7 @@ function drawBeast(c, dt, time, detail) {
   }
   if (c.hurt > 0 && !c.dead) { const k = c.hurt / 0.14; push -= def.r * 0.28 * k; pitch -= 0.15 * k; }   // flinch
   if (c.squash > 0) lift -= Math.sin(c.squash * Math.PI) * def.h * 0.18;
+  if (c.dazed > 0 && !c.dead) { pitch += 0.13; roll += Math.sin(time * 17 + c.id) * 0.09; lift -= def.h * 0.08; }   // off balance
   if (c.clamp > 0) lift = -def.h * 0.3;   // pulled down tight against the ground
   // the dying keel over rather than snapping onto their backs
   let fall = 0;
@@ -2726,6 +2780,7 @@ function drawBeast(c, dt, time, detail) {
   if (c.kind === 'antlion' && !c.dead) bm.premultiply(_hm.makeTranslation(0, -(1 - c.rise) * 0.65, 0));
   mesh.setMatrixAt(n, bm);
   _tint.setRGB(1, 1, 1);
+  if (c.elite) _tint.setRGB(0.55, 0.34, 0.34);
   if (c.hurt > 0) _tint.setRGB(3.2, 1.1, 1.0); else if (c.dead) _tint.setRGB(0.6, 0.55, 0.5); else if (c.ghost) _tint.setRGB(0.22, 0.3, 0.36);
   mesh.setColorAt(n, _tint);
   herd.counts[key] = n + 1;
@@ -2860,7 +2915,7 @@ function walkOn(c, dist) {
 const NEST = V3(0, 0, -12), SAFE_R = 24;
 const LIFE = {
   list: [], foods: [], nextId: 1, hp: 40, food: 0, points: 0, earned: 0, ready: false, sinceHit: 9, flash: 0, shake: 0, dead: 0,
-  target: null, targetT: 0, targetPart: '', note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
+  target: null, targetT: 0, targetPart: '', heat: 0, forceElite: false, bites: 0, note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
 };
 const FOODS = {
   seed:   { name: 'Seed',      food: 7,  heal: 3,  color: 0xc9a25a, sx: 0.2,  sy: 0.15, sz: 0.34 },
@@ -2869,6 +2924,90 @@ const FOODS = {
 };
 let foodMesh = null;
 const marks = [];
+
+// ---------- size: food pays by how big it was compared with you (1 = worker ant sized ... 5)
+const SIZE_CLASS = {
+  springtail: 1, aphid: 1, colony: 1, redant: 1,
+  woodlouse: 2, soldier: 2, redsoldier: 2, earwig: 2, jumper: 2, ladybug: 2, honeybee: 2, strider: 2, wasp: 2, antlion: 2,
+  cricket: 3, caterpillar: 3, spider: 3, snail: 3, bombardier: 3, assassin: 3, bulletant: 3,
+  centipede: 4, beetle: 4, wildhornet: 4, wildmantis: 4, stagbeetle: 4,
+  tarantula: 5, giantcentipede: 5, scorpion: 5, shrew: 5, bullfrog: 6, greenlizard: 6, mole: 6,
+};
+const classOf = (c) => (BEASTS[c.kind].tiny ? 5 : SIZE_CLASS[c.kind] || 1) + (c.elite ? 1 : 0);
+// the share of its food a thing of that size is still worth to you
+function payOf(cls) {
+  const d = cls - P.sp.tier;
+  return d >= 1 ? 1.5 : d === 0 ? 1 : d === -1 ? 0.5 : d === -2 ? 0.2 : 0;
+}
+const maxHp = (c) => BEASTS[c.kind].hp * (c.hpk || 1);
+
+// ---------- elites: larger, darker, tougher, worth double
+function makeElite(c) {
+  if (!c || BEASTS[c.kind].chain) return c;
+  c.elite = true; c.k = 1.3; c.hpk = 1.8; c.hp *= 1.8; c.food *= 2; c.power = 1.4;
+  return c;
+}
+
+// ---------- danger: rises the longer you live and the more you kill
+const heatLevel = () => Math.min(5, Math.floor(LIFE.heat / 100));
+function addHeat(amount) {
+  const before = heatLevel();
+  LIFE.heat += amount;
+  if (heatLevel() > before) { toast('Danger rises'); sfx('alert', null, 1.4); tip('danger'); }
+}
+
+// ---------- one message at a time: the rest wait their turn
+const toastQueue = [];
+let toastGap = 0;
+function showToast(text, isTip) {
+  const el = $('toast');
+  el.textContent = text; el.classList.toggle('tip', !!isTip); el.classList.add('show');
+  toastT = isTip ? 5 : 2.2;
+}
+function toast(text, isTip) {
+  if (toastT <= 0 && !toastQueue.length) { showToast(text, isTip); return; }
+  if ($('toast').textContent === text || toastQueue.some(q => q.text === text)) return;
+  toastQueue.push({ text, isTip });
+  if (toastQueue.length > 3) toastQueue.splice(Math.max(0, toastQueue.findIndex(q => !q.isTip)), 1);
+}
+function updateToast(dt) {
+  if (toastT > 0) {
+    toastT -= dt;
+    if (toastT <= 0) { $('toast').classList.remove('show'); toastGap = 0.35; }
+  } else if (toastQueue.length) {
+    toastGap -= dt;
+    if (toastGap <= 0) { const q = toastQueue.shift(); showToast(q.text, q.isTip); }
+  }
+}
+function clearToasts() { toastQueue.length = 0; toastT = 0; $('toast').classList.remove('show'); }
+
+// ---------- how to play: each tip appears once, the first time it matters, and all are kept in the menu
+const ctl = (padName, touchName, key) => pad.active ? padName : touch.on ? touchName : key;
+const HELP = [
+  ['dodge', 'Dodge', () => `When the ! turns red, press ${ctl('Circle', 'Dodge', 'R')} to dodge. For a moment nothing can touch you.`],
+  ['open', 'Openings', () => 'An attacker that misses is left open (it wobbles). Hit it then for extra damage.'],
+  ['heavy', 'Heavy blow', () => `Hold ${ctl('Square', 'Bite', 'the left mouse button')} until the bar is full, then let go: a heavy blow that staggers.`],
+  ['weak', 'Weak points', () => 'Armour turns your jaws. Put the crosshair on a weak point; the Creature Index shows where they are.'],
+  ['small', 'Food', () => 'Things much smaller than you stop feeding you. Hunt what is your size or bigger: bigger pays more.'],
+  ['danger', 'Danger', () => 'The longer you live and the more you kill, the higher the danger: hunters come more often.'],
+  ['elite', 'Elites', () => 'Elite hunters are bigger, darker and hit harder. They are worth much more.'],
+];
+function tip(id) {
+  const seen = store.get('tips', []);
+  if (seen.includes(id)) return;
+  store.set('tips', [...seen, id]);
+  toast(HELP.find(h => h[0] === id)[2](), true);
+}
+function buildHelp() {
+  const box = $('helplist');
+  box.innerHTML = '';
+  for (const [, title, text] of HELP) {
+    const d = document.createElement('div'); d.className = 'card';
+    const b = document.createElement('b'), p = document.createElement('p');
+    b.textContent = title; p.textContent = text();
+    d.append(b, p); box.appendChild(d);
+  }
+}
 
 function initLife() {
   initHerd();
@@ -2906,7 +3045,8 @@ function resetRun() {
   setForm('workerAnt');   // every new run starts as small as it gets
   LIFE.points = 0; LIFE.banked = false; LIFE.strong = false;
   LIFE.hp = P.sp.hp; LIFE.food = 0; LIFE.ready = false; LIFE.dead = 0; LIFE.sinceHit = 9; LIFE.flash = LIFE.shake = 0;
-  LIFE.target = null; LIFE.eventT = 22;
+  LIFE.target = null; LIFE.eventT = 22; LIFE.heat = 0; LIFE.forceElite = false;
+  clearToasts();
   releasePlayer(false); LIFE.venom = 0;
   // the stronger creatures belong to the run that reached them
   LIFE.list = LIFE.list.filter(c => !STRONG[c.kind]);
@@ -3079,23 +3219,65 @@ function ambush(kind) {
   }
   return true;
 }
+// who comes looking for you, by your morph: [kind, how many, ...]
+const HUNTERS = {
+  2: [['redsoldier', 2, 'redant', 2], ['earwig', 2], ['jumper', 1], ['wasp', 1], ['beetle', 1]],
+  3: [['jumper', 2], ['wasp', 2], ['spider', 2], ['bulletant', 1], ['beetle', 1], ['centipede', 1]],
+  4: [['beetle', 2], ['wildhornet', 1], ['wildmantis', 1], ['stagbeetle', 1]],
+  5: [['tarantula', 1], ['scorpion', 1], ['giantcentipede', 1], ['shrew', 1]],
+};
+// the higher the danger, the likelier one of them is an elite
+const eliteDue = () => LIFE.forceElite || Math.random() < 0.1 * heatLevel();
+function announce(c) {
+  if (!c) return;
+  toast(`${c.elite ? 'Elite ' : ''}${BEASTS[c.kind].name} is hunting you`);
+  if (c.elite) tip('elite');
+}
+function sendHunters(tier) {
+  const options = HUNTERS[tier];
+  if (!options) return false;
+  const pick = options[Math.random() * options.length | 0];
+  const far = tier >= 4, h = hiddenSpot(far ? 32 : 20, far ? 50 : 32, true);
+  if (!h || homeDist(h.point) < SAFE_R + 8) return false;
+  let first = null, elite = eliteDue();
+  for (let i = 0; i < pick.length; i += 2) {
+    const kind = pick[i];
+    for (let n = 0; n < pick[i + 1]; n++) {
+      if (countOf(kind) >= BEASTS[kind].cap) break;
+      const s = surfaceAt(h.point.x + (Math.random() - 0.5) * 5, h.point.z + (Math.random() - 0.5) * 5, false);
+      if (!s) continue;
+      const c = BEASTS[kind].chain ? newCentipede(s.point.x, s.point.z, false, kind) : makeBeast(kind, s.point, s.normal);
+      if (!c) continue;
+      if (elite && !BEASTS[kind].chain) { makeElite(c); elite = false; first = c; }
+      if (kind === 'wasp' || kind === 'wildhornet') { c.air = true; c.pos.y += 7; }
+      c.foe = 'player'; c.state = 'hunt'; c.t = 14;
+      first = first || c;
+    }
+  }
+  announce(first);
+  return !!first;
+}
 function spawnEncounter() {
   if (inForest(P.pos)) return true;
-  const roll = Math.random();
-  if (homeDist(P.pos) > 70 && P.grounded && Math.random() < 0.55) {
+  const roll = Math.random(), tier = P.sp.tier;
+  if (tier <= 3 && !LIFE.forceElite && homeDist(P.pos) > 70 && P.grounded && Math.random() < (tier === 1 ? 0.55 : 0.3)) {
     const kinds = ['silk', 'pit', 'beetle', 'silk', 'pit'];
     if (danger(P.pos) > 0.3) kinds.push('burst', 'burst');
     if (ambush(kinds[Math.random() * kinds.length | 0])) return true;
   }
+  if (tier >= 2) return sendHunters(tier);
   const band = (n, h) => {
     for (let i = 0; i < n; i++) {
       const s = surfaceAt(h.point.x + (Math.random() - 0.5) * 4, h.point.z + (Math.random() - 0.5) * 4, false);
-      if (s) { const c = makeBeast(i === 0 && homeDist(P.pos) > 70 ? 'redsoldier' : 'redant', s.point, s.normal); c.foe = 'player'; c.state = 'hunt'; c.t = 9; }
+      if (s) {
+        const c = makeBeast(i === 0 && homeDist(P.pos) > 70 ? 'redsoldier' : 'redant', s.point, s.normal); c.foe = 'player'; c.state = 'hunt'; c.t = 9;
+        if (i === 0 && eliteDue()) { makeElite(c); announce(c); }
+      }
     }
   };
   const h = hiddenSpot(18, 30, true);
   if (!h) return false;
-  if (roll < 0.55 || homeDist(P.pos) < 70) { band(homeDist(P.pos) < 70 ? 2 : 3 + (danger(P.pos) > 0.5 ? 2 : 0), h); toast('Red ant war party'); }
+  if (roll < 0.55 || homeDist(P.pos) < 70) { toast('Red ant war party'); band((homeDist(P.pos) < 70 ? 2 : 3 + (danger(P.pos) > 0.5 ? 2 : 0)) + (heatLevel() >= 3 ? 2 : 0), h); }
   else if (roll < 0.85) { const b = makeBeast('beetle', h.point, h.normal); b.foe = 'player'; b.state = 'hunt'; b.t = 12; toast('Something big is coming'); }
   else {
     // two hunters meet nearby: stay out of it, or pick off the loser
@@ -3107,11 +3289,12 @@ function spawnEncounter() {
   }
   return true;
 }
-function toast(text) { $('toast').textContent = text; $('toast').classList.add('show'); toastT = 2.4; }
-
 // ---------- fighting
 function hurtPlayer(dmg, from) {
   if (LIFE.god || LIFE.dead > 0 || W.mode === 'drown' || P.burrow > 0) return;
+  if (P.safe > 0 && dmg < 9000) { note('DODGED'); return; }
+  from.landed = true;
+  dmg *= from.power || 1;
   if (P.shield > 0) { dmg *= 0.12; note('Your shell takes it'); sfx('armour'); }
   LIFE.hp -= dmg; LIFE.sinceHit = 0; P.stealth = 0;
   const at = V3().copy(P.pos).addScaledVector(P.up, 0.35);
@@ -3143,10 +3326,15 @@ function hurtBeast(c, dmg, by, hit) {
   if (kind === 'antlion') c.sinceHurt = 2.5;
   const hard = pt.armour && !c.cracked, clamped = c.clamp > 0 && !c.cracked;
   // against something far bigger than you, only the weak points really hurt
-  const thick = by === 'player' && def.big && def.hp > P.sp.baseHp * 2.5 && !pt.weak && !(pt.armour && c.cracked) ? 0.35 : 1;
-  const real = dmg * (pt.armour && c.cracked ? 1 : pt.m) * thick * (clamped ? 0.12 : 1), at = partPos(c, pt, V3());
+  const thick = by === 'player' && def.big && maxHp(c) > P.sp.baseHp * 2.5 && !pt.weak && !(pt.armour && c.cracked) ? 0.35 : 1;
+  const open = by === 'player' && c.dazed > 0 ? 1.75 : 1;   // it missed you and has not recovered
+  const real = dmg * (pt.armour && c.cracked ? 1 : pt.m) * thick * open * (clamped ? 0.12 : 1), at = partPos(c, pt, V3());
   c.hp -= real; c.hurt = 0.14;
-  if (by === 'player') note(clamped ? 'Clamped down tight' : pt.weak ? 'WEAK POINT!' : hard ? 'Deflected by armour' : pt.n);
+  if (by === 'player') {
+    note(clamped ? 'Clamped down tight' : pt.weak ? (open > 1 ? 'WEAK POINT, WIDE OPEN!' : 'WEAK POINT!') : hard ? 'Deflected by armour' : open > 1 ? 'OPEN! Extra damage' : pt.n);
+    if (hard) tip('weak');
+    else if (++LIFE.bites === 6) tip('heavy');
+  }
   if (pt.hairs && by === 'player') { hurtPlayer(def.dmg, c); note('Its hairs sting you'); }
   if (hard) { sfx('armour', at); spray(at, 0x3a3a30, 3, 4); }
   else {
@@ -3161,7 +3349,7 @@ function hurtBeast(c, dmg, by, hit) {
   }
   if (gore.on) {
     if (pt.leg !== undefined && Math.random() < (def.big ? 0.15 : 0.7)) { if (severLeg(c, pt.leg) && by === 'player') note('Leg torn off!'); }
-    else if (!pt.armour && real > def.hp * 0.12 && Math.random() < 0.45) severLeg(c, Math.random() * c.legCount() | 0);
+    else if (!pt.armour && real > maxHp(c) * 0.12 && Math.random() < 0.45) severLeg(c, Math.random() * c.legCount() | 0);
     if (def.chain && centiTear(c) && by === 'player') note('Tail torn off!');
     if (pt.head && !c.noFeeler && Math.random() < 0.4 && LIMBS[kind].feelers) {
       const f = LIMBS[kind].feelers, s = Math.random() < 0.5 ? 1 : -1;
@@ -3183,6 +3371,8 @@ function hurtBeast(c, dmg, by, hit) {
     c.clamp = c.open = c.angry = 0;
     c.anchor = null;
     sfx('death', c.pos, 0.8 + def.r * 0.3);
+    c.dazed = 0;
+    if (by === 'player') addHeat(7 * payOf(classOf(c)));
     if (by !== 'player' && BEASTS[by.kind].team !== 'ally') { by.feed = 3.5; by.meal = c; }
     return;
   }
@@ -3217,7 +3407,7 @@ function inReach(c, pt) {
   const def = BEASTS[c.kind];
   partPos(c, pt, _ap);
   _ah.copy(P.pos).addScaledVector(P.up, 0.3 + extraSize() * 0.9);
-  return _ap.distanceTo(_ah) < 1.05 + reachBonus + extraSize() * 1.3 + pt.r + (def.r > 0.9 ? 0.55 : 0) + (c.kind === 'snail' ? 1.6 : 0);
+  return _ap.distanceTo(_ah) < 1.05 + reachBonus + extraSize() * 1.3 + pt.r * (c.k || 1) + (def.r > 0.9 ? 0.55 : 0) + (c.kind === 'snail' ? 1.6 : 0);
 }
 // how far a part is from the crosshair on screen (nothing is pulled toward it)
 function offCrosshair(c, pt) {
@@ -3261,16 +3451,20 @@ function biteTarget(aim) {
   return best;
 }
 // the player's jaws: a live creature in front, else food or a carcass
-function playerBite() {
-  if (LIFE.dead > 0 || biteGiant()) return;
+function playerBite(power = 1) {
+  if (LIFE.dead > 0 || biteGiant(power)) return;
   // you bite what is in front of you
-  const aim = aimAlong();
+  const aim = aimAlong(), heavy = power > 1;
+  reachBonus = heavy ? 0.4 : 0;
   const hit = biteTarget(aim);
+  reachBonus = 0;
   if (hit) {
-    hurtBeast(hit.c, P.sp.damage * strikeBonus(), 'player', hit.pt);
+    hurtBeast(hit.c, P.sp.damage * power * strikeBonus(), 'player', hit.pt);
+    if (heavy) stagger(hit.c);
     LIFE.target = hit.c; LIFE.targetT = 3;
     return;
   }
+  if (heavy) return;
   let best = null, bd = 1e9, food = -1;
   const consider = (pos, r) => { const d = pos.distanceTo(P.pos); return d > 1.2 + r + extraSize() * 1.3 ? 1e9 : d - r; };
   for (const c of LIFE.list) {
@@ -3285,15 +3479,34 @@ function playerBite() {
   if (food >= 0) {
     const f = LIFE.foods[food], k = FOODS[f.type];
     LIFE.foods.splice(food, 1);
-    eat(k.food, k.heal);
+    eat(k.food, k.heal, 1);
     return;
   }
   if (!best) return;
   const bite = Math.min(best.food, 9 * P.sp.tier * Math.max(1, P.sp.tier - 2));   // bigger jaws, bigger mouthfuls
   best.food -= bite;
-  eat(bite, bite * 0.5);
+  eat(bite, bite * 0.5, classOf(best));
   spray(V3().copy(best.pos).addScaledVector(UP, BEASTS[best.kind].h), ICHOR[best.kind], 9, 4);
   if (best.food <= 0) { stain(best.pos, ICHOR[best.kind], BEASTS[best.kind].r); LIFE.list.splice(LIFE.list.indexOf(best), 1); }
+}
+
+// a heavy blow knocks the wind out of anything not far bigger than you
+function stagger(c) {
+  if (c.dead || c.curl > 0 || classOf(c) > P.sp.tier + 1) return;
+  c.dazed = 1; c.wind = 0; c.dart = null; c.attacking = false; c.cool = Math.max(c.cool, 1);
+}
+// a swing that was meant for you and found nothing leaves the attacker wide open
+function watchAttack(c, d) {
+  const def = BEASTS[c.kind], attacking = c.wind > 0 || !!c.dart || !!c.leap || c.spraying > 0;
+  if (attacking && !c.attacking) {
+    c.landed = false;
+    c.aimed = c.foe === 'player' || !c.foe && def.team === 'enemy' && d < def.reach + 4;
+    if (c.aimed && d < 14) tip('dodge');
+  } else if (!attacking && c.attacking && c.aimed && !c.landed && !c.fly && !c.free && LIFE.dead <= 0 && P.stealth <= 0 && d < def.reach + def.r + 7) {
+    c.dazed = 1.2; c.cool = Math.max(c.cool, 1.2);
+    tip('open');
+  }
+  c.attacking = attacking;
 }
 
 // every so often two of them go at each other where you can watch
@@ -3322,13 +3535,16 @@ function startFight() {
   made[0].foe = made[1]; made[0].state = 'hunt'; made[0].t = 18;
   return true;
 }
-function eat(amount, heal) {
+function eat(amount, heal, cls) {
   LIFE.hp = Math.min(P.sp.hp, LIFE.hp + heal);
+  sfx('chew');
+  const share = payOf(cls);
+  if (!share) { note('Too small to feed you'); tip('small'); return; }
   // nothing is wasted: spare points carry to the next morph, and all of them count toward coins
-  amount *= pointBonus();   // bought in the shop
+  amount *= share * pointBonus();   // the rest is bought in the shop
   LIFE.food += amount;
   LIFE.points += amount;
-  sfx('chew'); sfx('eatPoint');
+  sfx('eatPoint');
   if (canMorph() && LIFE.food >= morphGoal() && !LIFE.ready) { LIFE.ready = true; toast('Ready to morph'); sfx('ready'); }
 }
 
@@ -3434,6 +3650,7 @@ function think(c, dt) {
   c.cool = Math.max(0, c.cool - dt);
   c.pin = Math.max(0, c.pin - dt); c.rush = Math.max(0, c.rush - dt);
   if (c.free) { flyClear(c, dt); return; }
+  if (c.dazed > 0) { c.dazed -= dt; c.vel = 0; c.wind = 0; c.dart = null; return; }
   if (thinkNewcomer(c, dt) || thinkHunter(c, dt)) return;
   c.vel = 0;
   if (c.curl > 0) { c.curl -= dt; return; }
@@ -3576,12 +3793,14 @@ function updateLife(dt) {
   LIFE.spawnT -= dt;
   if (LIFE.spawnT <= 0 && !LIFE.frozen) { LIFE.spawnT = 0.6; populate(); }
 
-  // trouble finds you if nothing has for a while
+  // trouble finds you if nothing has for a while, sooner as the danger rises
   if (!LIFE.frozen && LIFE.dead <= 0 && homeDist(P.pos) > 38) {
+    if (!inForest(P.pos)) addHeat(dt * 0.45);
     LIFE.eventT -= dt;
     if (LIFE.eventT <= 0) {
-      const busy = LIFE.list.some(c => c.foe === 'player' && !c.dead);
-      LIFE.eventT = busy || !spawnEncounter() ? 8 : 20 + Math.random() * 14;
+      // something far smaller than you worrying at your ankles does not count
+      const busy = LIFE.list.some(c => c.foe === 'player' && !c.dead && classOf(c) >= P.sp.tier);
+      LIFE.eventT = busy || !spawnEncounter() ? 8 : (20 + Math.random() * 14) * (1 - 0.1 * heatLevel());
     }
   }
 
@@ -3607,10 +3826,11 @@ function updateLife(dt) {
       // far ones think a third as often
       if (d < 35) think(c, dt);
       else if ((LIFE.frame + c.id) % 3 === 0) think(c, dt * 3);
+      if (!c.dead && d < 40) watchAttack(c, d);
       if (overPuddle(c.pos) && c.pos.y < WATER_Y - (BEASTS[c.kind].wade || 0.1) && !c.hop) { c.dead = true; c.rot = 4; c.vel = 0; addRipple(V3(c.pos.x, WATER_Y, c.pos.z)); }
     }
     // the badly hurt leave a trail
-    if (!c.dead && c.hp < BEASTS[c.kind].hp * 0.45 && d < 45) {
+    if (!c.dead && c.hp < maxHp(c) * 0.45 && d < 45) {
       c.drip -= dt;
       if (c.drip <= 0) { c.drip = 0.35 + Math.random() * 0.4; spray(V3().copy(c.pos).addScaledVector(c.up, BEASTS[c.kind].h * 0.7), ICHOR[c.kind], 2, 1.5); }
     }
@@ -3628,7 +3848,7 @@ function updateLife(dt) {
       c.pos.addScaledVector(_to, Math.min(0.5, (min - d) / d) * 0.5);
     }
     if (d < 90) drawBeast(c, dt, time, d < 20);
-    if (c.wind > 0 && d < 35) marked.push(c);
+    if (!c.dead && d < 35 && (c.wind > 0 || c.dart || c.leap || c.dazed > 0)) marked.push(c);
   }
   // crumbs carried home in the colony's jaws
   let nf = 0;
@@ -3686,6 +3906,15 @@ function updateLife(dt) {
   updateLifeHUD(dt, marked);
 }
 
+// is this the moment to dodge?
+function strikesNow(c) {
+  if (c.foe && c.foe !== 'player') return false;
+  if (c.leap) return c.leap.t > 0.45;
+  if (c.dart) return true;
+  const comesLater = c.kind === 'jumper' || c.kind === 'tarantula' || c.kind === 'wasp' || c.kind === 'wildhornet' || c.kind === 'honeybee';
+  return !comesLater && c.wind > 0 && c.wind < 0.24;
+}
+
 const hudCache = {};
 function setStyle(key, el, prop, value) { if (hudCache[key] !== value) { hudCache[key] = value; el.style[prop] = value; } }
 function updateLifeHUD(dt, marked) {
@@ -3703,13 +3932,23 @@ function updateLifeHUD(dt, marked) {
   const show = t && LIFE.targetT > 0 && !t.dead;
   setStyle('tg', $('target'), 'display', show ? 'block' : 'none');
   if (show) {
-    if (hudCache.name !== t.kind) { hudCache.name = t.kind; $('target').firstElementChild.textContent = BEASTS[t.kind].name; }
-    setStyle('tghp', $('target').querySelector('i'), 'width', Math.max(0, t.hp / BEASTS[t.kind].hp * 100).toFixed(0) + '%');
+    const who = (t.elite ? 'Elite ' : '') + BEASTS[t.kind].name;
+    if (hudCache.name !== who) { hudCache.name = who; $('target').firstElementChild.textContent = who; }
+    setStyle('tghp', $('target').querySelector('i'), 'width', Math.max(0, t.hp / maxHp(t) * 100).toFixed(0) + '%');
   }
   LIFE.noteT -= dt;
   setStyle('nt', $('hitnote'), 'opacity', LIFE.noteT > 0 ? '1' : '0');
   if (hudCache.note !== LIFE.note) { hudCache.note = LIFE.note; $('hitnote').textContent = LIFE.note; }
-  // an exclamation mark over anything about to strike
+  const heat = heatLevel(), pips = inForest(P.pos) ? '' : 'DANGER ' + '\u25cf'.repeat(heat) + '\u25cb'.repeat(5 - heat);
+  if (hudCache.heat !== pips) { hudCache.heat = pips; $('heat').textContent = pips; }
+  const charging = P.charge > CHARGE_SHOW, full = P.charge >= CHARGE_FULL;
+  setStyle('ch', $('charge'), 'display', charging ? 'block' : 'none');
+  if (charging) {
+    setStyle('chw', $('charge').firstElementChild, 'width', Math.min(100, (P.charge - CHARGE_SHOW) / (CHARGE_FULL - CHARGE_SHOW) * 100).toFixed(0) + '%');
+    setStyle('chc', $('charge').firstElementChild, 'background', full ? '#ffd23a' : '#f4efdc');
+  }
+  // an exclamation mark over anything about to strike, red when it is time to dodge
+  marked.sort((a, b) => (a.dazed > 0) - (b.dazed > 0));
   const v = V3();
   for (let i = 0; i < marks.length; i++) {
     const c = marked[i];
@@ -3717,6 +3956,8 @@ function updateLifeHUD(dt, marked) {
     if (c) {
       v.copy(c.pos).addScaledVector(c.up, BEASTS[c.kind].h * 2 + 0.6).project(camera);
       on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
+      const open = c.dazed > 0, kind = 'warn' + (open ? ' open' : strikesNow(c) ? ' now' : '');
+      if (marks[i].className !== kind) { marks[i].className = kind; marks[i].textContent = open ? 'OPEN' : '!'; }
       if (on) { marks[i].style.left = ((v.x + 1) * 50).toFixed(1) + '%'; marks[i].style.top = ((1 - v.y) * 50).toFixed(1) + '%'; }
     }
     marks[i].style.display = on ? 'block' : 'none';
@@ -4304,9 +4545,9 @@ const GRIPS = {
   earwig:     { first: 1,   dmg: 5,  free: 0.15, at: -1.9, text: 'THE EARWIG HAS YOU IN ITS PINCERS' },
 };
 function grabPlayer(c) {
-  if (LIFE.god || LIFE.held || LIFE.dead > 0) return;
+  if (LIFE.god || LIFE.held || LIFE.dead > 0 || P.safe > 0) return;
   LIFE.held = { c, pull: 0, tick: GRIPS[c.kind].first };
-  input.struggle = false;
+  input.struggle = false; P.charge = 0;
   $('struggle').classList.remove('hidden');
   $('struggle').firstElementChild.textContent = GRIPS[c.kind].text;
 }
@@ -4343,7 +4584,7 @@ function updateHeld(dt) {
   at.x += Math.sin(U.time.value * 30) * 0.08;
   P.pos.lerp(at, Math.min(1, dt * 10));
   antPose(dt, P.pos, 4, false);
-  input.jump = input.bite = input.special = false;
+  input.jump = input.bite = input.special = input.dodge = false;
   if (h.pull >= 1) releasePlayer(true);
   return true;
 }
@@ -4586,7 +4827,7 @@ function hurtGiant(v, dmg) {
   v.phase = 'dead'; v.t = 9; v.sub = '';
   if (v.g.tongue && v.g.tip) v.g.tongue.visible = v.g.tip.visible = false;
   thud(v.pos, 1);
-  eat(GIANT_FOOD[v.name], P.sp.hp * 0.5);
+  eat(GIANT_FOOD[v.name], P.sp.hp * 0.5, v.name === 'crow' ? 7 : 6);
   toast('You brought down the ' + name.toLowerCase());
 }
 
@@ -6098,7 +6339,7 @@ function thinkCricket(c, dt, def) {
       if (at && at.distanceTo(c.pos) < def.reach + 0.5) {
         if (c.foe === 'player') {
           hurtPlayer(def.dmg, c);
-          if (LIFE.dead <= 0 && !LIFE.god && !LIFE.held) {
+          if (LIFE.dead <= 0 && !LIFE.god && !LIFE.held && P.safe <= 0) {
             _to.subVectors(P.pos, c.pos).setY(0).normalize();
             P.vel.set(_to.x * 17, 13, _to.z * 17); P.pos.y += 0.5; P.grounded = false; P.up.set(0, 1, 0);
           }
@@ -6204,8 +6445,8 @@ const SPECIALS = {
   burrow:  { name: 'Burrow',        cd: 10 },
 };
 // each morph asks for far more food than the one before
-const MORPH_GOALS = { 1: 150, 2: 450, 3: 1000, 4: 2200, 5: 5000 };   // from each stage to the next
-const morphGoal = () => MORPH_GOALS[P.sp.tier] || 5000;
+const MORPH_GOALS = { 1: 150, 2: 400, 3: 850, 4: 2000, 5: 4200 };   // from each stage to the next
+const morphGoal = () => MORPH_GOALS[P.sp.tier] || 4200;
 const canMorph = () => P.sp.morphsTo.length > 0;
 const extraSize = () => P.r - 0.5;
 const MORPH = { worker: null };
@@ -6250,6 +6491,7 @@ function setForm(id) {
   ant = sp.body ? buildMorphBody(sp.body) : MORPH.worker;
   showWorker(!sp.body);
   P.flying = false; P.wing = 1; P.cd = P.shield = P.stealth = P.strikeT = P.spraying = P.stun = P.burst = P.burrow = 0;
+  P.dodge = P.safe = P.dodgeCd = P.charge = P.heavyCd = 0;
   P.up.copy(UP); P.vUp.copy(UP); P.grounded = false; P.vel.set(0, 0, 0); P.pos.y += 0.35;
   ant.reset();
 }
@@ -7670,7 +7912,7 @@ let stickId = null, pinch = 0, touchShown = null;
 function releaseTouch() {
   fingers.clear();
   stickId = null; pinch = 0;
-  touch.lx = touch.ly = 0; touch.rise = false;
+  touch.lx = touch.ly = 0; touch.rise = touch.bite = false;
   placeStick(null);
 }
 // (x, y) of the ring and of the knob; null puts it back in its resting corner
@@ -7750,7 +7992,8 @@ function initTouch() {
   cv.addEventListener('pointermove', touchMove);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(type, touchUp);
 
-  touchButton('t-bite', () => { input.bite = true; input.struggle = true; });
+  touchButton('t-bite', () => { input.bite = true; input.struggle = true; touch.bite = true; }, () => { touch.bite = false; });
+  touchButton('t-dodge', () => { input.dodge = true; });
   touchButton('t-jump', () => { input.jump = true; touch.rise = true; }, () => { touch.rise = false; });
   touchButton('t-special', () => { input.special = true; });
   touchButton('t-run', () => { touch.run = !touch.run; });
@@ -7780,6 +8023,7 @@ function updateTouchUI() {
   $('t-land').classList.toggle('hidden', !P.flying);
   $('t-morph').classList.toggle('hidden', !LIFE.ready);
   $('t-run').classList.toggle('on', touch.run);
+  $('t-dodge').classList.toggle('wait', P.dodgeCd > 0);
 }
 
 // ---- 09d_scenery.js
@@ -8100,6 +8344,7 @@ function play() {
   state = 'play';
   releaseTouch();
   input.keys.clear(); input.mx = input.my = 0; input.jump = input.bite = input.special = input.land = false;
+  input.dodge = input.mouseBite = pad.bite = false; P.charge = 0;
   clearPadFocus();
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -8189,7 +8434,7 @@ function stick(x, y, curve) {
 function pollPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
   if (!gp) {
-    pad.lx = pad.ly = pad.rx = pad.ry = pad.zoom = 0; pad.dash = pad.run = pad.active = false; pad.prev = [];
+    pad.lx = pad.ly = pad.rx = pad.ry = pad.zoom = 0; pad.dash = pad.run = pad.active = pad.bite = false; pad.prev = [];
     if (pad.name) { pad.name = ''; clearPadFocus(); }
     return;
   }
@@ -8201,8 +8446,9 @@ function pollPad(dt) {
   if (lx || ly || rx || ry || down.some(Boolean)) pad.active = true;
   if (state === 'play') {
     pad.lx = lx; pad.ly = -ly; pad.rx = rx; pad.ry = ry;
-    pad.dash = !!(down[PAD.l2] || down[PAD.circle] && !P.flying);
-    if (hit(PAD.circle) && P.flying) input.land = true;
+    pad.dash = !!down[PAD.l2];
+    if (hit(PAD.circle)) { if (P.flying) input.land = true; else input.dodge = true; }
+    pad.bite = !!(down[PAD.square] || down[PAD.r2]);
     if (hit(PAD.l3)) pad.run = !pad.run;   // press once to run, again to stop
     pad.zoom = (down[PAD.r1] ? 1 : 0) - (down[PAD.l1] ? 1 : 0);
     if (hit(PAD.cross)) input.jump = true;
@@ -8248,11 +8494,12 @@ function showView(name) {
   view = name;
   $('coins').textContent = 'COINS ' + coinTotal();
   clearPadFocus();
-  for (const v of ['home', 'morph', 'upgrade', 'shop', 'tree', 'index', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
+  for (const v of ['home', 'morph', 'upgrade', 'shop', 'tree', 'index', 'help', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
   if (name === 'tree') buildTree();
   if (name === 'upgrade') openUpgrades();
   if (name === 'shop') openShop();
   if (name === 'index') buildIndex();
+  if (name === 'help') buildHelp();
   if (name === 'morph') buildMorphChoices();
   $('menu').classList.toggle('full', name === 'morph');   // nothing of the game shows behind the cards
   $('menu').scrollTop = 0;
@@ -8283,6 +8530,9 @@ function wireUI() {
   $('rain').onclick = () => { play(); startRain(!RAIN.want); };
   $('cycle').onclick = () => { DAY.run = !DAY.run; $('cycle').textContent = 'Day moves: ' + (DAY.run ? 'on' : 'off'); };
   $('encounter').onclick = () => { play(); spawnEncounter(); };
+  $('elite').onclick = () => { play(); LIFE.forceElite = true; if (!spawnEncounter()) toast('No room here: go further from home'); LIFE.forceElite = false; };
+  $('heatup').onclick = () => { play(); addHeat(heatLevel() >= 5 ? -LIFE.heat : 100); };
+  $('tipsagain').onclick = () => { store.set('tips', []); LIFE.bites = 0; toast('Tips will show again'); play(); };
   $('fight').onclick = () => { play(); startFight(); };
   for (const [kind, label] of [['silk', 'Ambush: silk drop'], ['burst', 'Ambush: centipede'], ['pit', 'Ambush: antlion'], ['beetle', 'Ambush: beetle']]) {
     const b = document.createElement('button');
@@ -8371,17 +8621,19 @@ function wireUI() {
     if (e.code.startsWith('Arrow')) e.preventDefault();
     if (e.code === 'KeyE' && !e.repeat) input.struggle = true;
     if (e.code === 'KeyQ' && !e.repeat) input.special = true;
+    if (e.code === 'KeyR' && !e.repeat) input.dodge = true;
     if (e.code === 'KeyC' && !e.repeat) input.land = true;
     if (e.code === 'KeyM' && !e.repeat) { openMorph(); return; }
     input.keys.add(e.code);
   });
   addEventListener('keyup', (e) => input.keys.delete(e.code));
-  addEventListener('blur', () => input.keys.clear());
+  addEventListener('blur', () => { input.keys.clear(); input.mouseBite = false; });
+  addEventListener('mouseup', (e) => { if (e.button === 0) input.mouseBite = false; });
   cv.addEventListener('mousedown', (e) => {
     if (state !== 'play' || performance.now() - touch.at < 900) return;   // not a real mouse: a tap's echo
     touch.on = false;
     if (!document.pointerLockElement) lockMouse();
-    else if (e.button === 0) input.bite = true;
+    else if (e.button === 0) input.bite = input.mouseBite = true;
     else if (e.button === 2) input.special = true;
   });
   addEventListener('mousemove', (e) => {
@@ -8415,9 +8667,9 @@ function updateHUD(dt) {
   if (area !== lastArea) {
     lastArea = area;
     $('wname').textContent = name;
-    $('toast').textContent = name; $('toast').classList.add('show'); toastT = 2.6;
+    toast(name);
   }
-  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
+  updateToast(dt);
   $('stam').style.opacity = P.stamina > 0.99 ? 0 : 1;
   $('stam').firstChild.style.width = (P.stamina * 100).toFixed(0) + '%';
 
