@@ -160,7 +160,7 @@ body.touch #where{top:calc(18px + env(safe-area-inset-top))}
 body.touch #menubtn{top:calc(14px + env(safe-area-inset-top));font-size:17px;padding:12px 22px}
 body.touch #compass{top:calc(14px + env(safe-area-inset-top))}
 body.touch #vitals{top:calc(76px + env(safe-area-inset-top));bottom:auto}
-body.touch #fps{top:calc(68px + env(safe-area-inset-top));bottom:auto}
+body.touch #fps{top:calc(196px + env(safe-area-inset-top));bottom:auto;left:20px;right:auto}
 body.touch #ability{right:auto;left:50%;transform:translateX(-50%);bottom:70px;text-align:center;white-space:nowrap}
 body.touch #ability .cd,body.touch #ability .wing{margin-left:auto;margin-right:auto}
 @media (max-width:1000px){body.touch #compass{top:calc(70px + env(safe-area-inset-top));width:300px}
@@ -176,6 +176,31 @@ body.touch #ability .cd,body.touch #ability .wing{margin-left:auto;margin-right:
 #helplist .card{text-align:left;padding:10px 16px}
 #helplist b{font-size:15px;letter-spacing:.1em;color:#ffe08a}
 #helplist p{margin:5px 0 2px;font-size:14px;line-height:1.55}
+#bossbar{position:absolute;left:50%;top:60px;width:min(440px,50vw);transform:translateX(-50%);text-align:center;font-size:19px;letter-spacing:.2em;color:#ffb49a;display:none}
+#bossbar .bar{height:15px;margin-top:5px;border-color:rgba(255,180,154,.6)}
+#bossbar i{background:linear-gradient(180deg,#ff8a4a,#a81c0a)}
+body.touch #bossbar{top:calc(66px + env(safe-area-inset-top))}
+#huntcard{position:absolute;right:20px;top:66px;width:215px;font-size:12px;letter-spacing:.04em}
+#huntcard:empty{display:none}
+#huntcard b{display:block;font-size:10px;letter-spacing:.28em;color:#ffe08a;margin-bottom:3px;text-align:right}
+#huntcard div{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:4px}
+#huntcard svg{width:15px;height:15px;color:#d9e77a;flex:none}
+#huntcard i{font-style:normal;color:#ffe08a;min-width:30px;text-align:right}
+body.touch #huntcard{top:calc(74px + env(safe-area-inset-top))}
+@media (max-width:1000px){body.touch #huntcard{top:calc(122px + env(safe-area-inset-top))}}
+@media (max-height:520px){#huntcard{display:none}}
+#huntlist{width:520px;max-width:100%;margin:0 auto}
+.huntbonus{font-size:12px;opacity:.75;margin:5px 0 8px}
+#huntlist button.huntrow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;margin:6px 0;padding:8px 12px;border-radius:12px;cursor:default;letter-spacing:0;background:rgba(14,22,8,.9)}
+#huntlist button.pad{outline:3px solid #fff3b0}
+#huntlist .huntrow svg{width:28px;height:28px;color:#d9e77a}
+#huntlist .huntrow b{display:block;font-size:14px;letter-spacing:.06em}
+#huntlist .huntrow span{display:block;font-size:12px;opacity:.75;margin-top:2px}
+#huntlist .huntrow .right{text-align:right;color:#ffe08a}
+#huntlist .huntrow.now{border-color:#f0dc8a;background:rgba(66,78,28,.92)}
+#huntlist .huntrow.later{opacity:.5}
+#huntlist .huntrow.done{opacity:.75}
+#huntlist .huntrow.done .right b{font-size:20px;color:#a6ff7a}
 .areahead{grid-column:1/-1;margin:16px 0 2px;padding:9px 0;font-size:17px;letter-spacing:.28em;color:#ffe08a;border-bottom:2px solid rgba(225,215,140,.4)}
 .screen{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 #touch{position:absolute;left:0;right:0;top:0;bottom:env(safe-area-inset-bottom)}
@@ -190,6 +215,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div class="stack">
    <button class="big" id="play" disabled>LOADING</button>
    <button class="big hidden" id="morphnow">MORPH</button>
+   <button class="wide" data-view="hunts">Hunts &amp; Bosses</button>
    <button class="wide" data-view="upgrade" id="upbtn">Upgrade Morphs</button>
    <button class="wide" data-view="shop" id="shopbtn">Shop</button>
    <button class="wide hidden" id="endrun">End run (keep coins)</button>
@@ -238,6 +264,11 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div id="index"></div>
   <button class="back" data-view="home">Back</button>
  </section>
+ <section id="v-hunts" class="hidden">
+  <h1 class="small">HUNTS &amp; BOSSES</h1><div class="sub coinline"></div>
+  <div id="huntlist"></div>
+  <button class="back" data-view="home">Back</button>
+ </section>
  <section id="v-help" class="hidden">
   <h1 class="small">HOW TO PLAY</h1>
   <div id="helplist"></div>
@@ -265,6 +296,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div class="card"><div class="lbl">TIME OF DAY</div>
    <div class="row" id="todrow"><button data-t="morning">Morning</button><button data-t="noon">Noon</button><button data-t="evening">Evening</button><button data-t="dusk">Dusk</button><button data-t="night">Night</button></div>
    <div class="row"><button id="cycle">Day moves: on</button><button id="rain">Rain: start or stop</button></div></div>
+  <div class="card"><div class="lbl">BOSSES AND HUNTS</div><div class="row" id="bossrow"></div><div class="row"><button id="finishhunts">Finish the three open hunts</button></div></div>
   <div class="card"><div class="lbl">GIANTS</div><div class="row" id="giantrow"></div></div>
   <div class="card"><div class="lbl">COINS AND UPGRADES</div><div class="row"><button id="givecoins">Give 1000 coins</button><button id="unlockall">Unlock all upgrades: off</button><button id="wipe">Reset coins, upgrades and discoveries</button></div></div>
   <button class="back" data-view="home">Back</button>
@@ -294,6 +326,8 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
  <div id="hurt"></div>
  <div id="vitals"><div id="points">POINTS 0</div><div id="heat"></div><span>HEALTH</span><div class="bar"><i id="hpbar"></i></div><span id="morphlabel">MORPH</span><div class="bar"><i id="foodbar"></i></div></div>
  <div id="target"><b></b><div class="bar"><i></i></div></div>
+ <div id="bossbar"><b></b><div class="bar"><i></i></div></div>
+ <div id="huntcard"></div>
  <div id="marks"></div>
  <div id="hitnote"></div>
  <div id="ability"><span></span><div class="cd"><i></i></div><div class="wing"><i></i></div></div>
@@ -2677,6 +2711,7 @@ function initHerd() {
   defineNewLimbs();
   defineStrongLimbs();
   defineForestLimbs();
+  defineBossLimbs();
   initTraps();
   const bodies = Object.assign(beastBodies(), hunterBodies(), newBodies(), worldBodies(), strongBodies(), forestBodies());
   for (const key in bodies) {
@@ -2781,6 +2816,7 @@ function drawBeast(c, dt, time, detail) {
   mesh.setMatrixAt(n, bm);
   _tint.setRGB(1, 1, 1);
   if (c.elite) _tint.setRGB(0.55, 0.34, 0.34);
+  if (c.look) _tint.copy(c.look);   // a colour you have won
   if (c.hurt > 0) _tint.setRGB(3.2, 1.1, 1.0); else if (c.dead) _tint.setRGB(0.6, 0.55, 0.5); else if (c.ghost) _tint.setRGB(0.22, 0.3, 0.36);
   mesh.setColorAt(n, _tint);
   herd.counts[key] = n + 1;
@@ -2915,7 +2951,7 @@ function walkOn(c, dist) {
 const NEST = V3(0, 0, -12), SAFE_R = 24;
 const LIFE = {
   list: [], foods: [], nextId: 1, hp: 40, food: 0, points: 0, earned: 0, ready: false, sinceHit: 9, flash: 0, shake: 0, dead: 0,
-  target: null, targetT: 0, targetPart: '', heat: 0, forceElite: false, bites: 0, note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
+  target: null, targetT: 0, targetPart: '', heat: 0, forceElite: false, bites: 0, boss: null, bossWait: 0, beat: [], hinted: [], note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
 };
 const FOODS = {
   seed:   { name: 'Seed',      food: 7,  heal: 3,  color: 0xc9a25a, sx: 0.2,  sy: 0.15, sz: 0.34 },
@@ -2970,6 +3006,12 @@ function toast(text, isTip) {
   toastQueue.push({ text, isTip });
   if (toastQueue.length > 3) toastQueue.splice(Math.max(0, toastQueue.findIndex(q => !q.isTip)), 1);
 }
+// the big moments go straight up; whatever tip was being read comes back afterwards
+function toastNow(text) {
+  const el = $('toast');
+  if (toastT > 0 && el.classList.contains('tip')) toastQueue.unshift({ text: el.textContent, isTip: true });
+  showToast(text);
+}
 function updateToast(dt) {
   if (toastT > 0) {
     toastT -= dt;
@@ -2991,6 +3033,8 @@ const HELP = [
   ['small', 'Food', () => 'Things much smaller than you stop feeding you. Hunt what is your size or bigger: bigger pays more.'],
   ['danger', 'Danger', () => 'The longer you live and the more you kill, the higher the danger: hunters come more often.'],
   ['elite', 'Elites', () => 'Elite hunters are bigger, darker and hit harder. They are worth much more.'],
+  ['hunts', 'Hunts', () => 'Hunts pay coins. The three on screen are open now; every one is listed under Hunts in the menu.'],
+  ['boss', 'Bosses', () => 'A boss! Dodge its attack, then hit its weak points. To escape, run far away.'],
 ];
 function tip(id) {
   const seen = store.get('tips', []);
@@ -3046,6 +3090,8 @@ function resetRun() {
   LIFE.points = 0; LIFE.banked = false; LIFE.strong = false;
   LIFE.hp = P.sp.hp; LIFE.food = 0; LIFE.ready = false; LIFE.dead = 0; LIFE.sinceHit = 9; LIFE.flash = LIFE.shake = 0;
   LIFE.target = null; LIFE.eventT = 22; LIFE.heat = 0; LIFE.forceElite = false;
+  LIFE.boss = null; LIFE.bossWait = 0; LIFE.beat = []; LIFE.hinted = [];
+  LIFE.list = LIFE.list.filter(c => !BEASTS[c.kind].boss);
   clearToasts();
   releasePlayer(false); LIFE.venom = 0;
   // the stronger creatures belong to the run that reached them
@@ -3322,6 +3368,7 @@ function hurtBeast(c, dmg, by, hit) {
     if (kind === 'woodlouse') c.curl = 2.2; else if (kind === 'snail') c.curl = 3.5; else provoke(c, by);
     return;
   }
+  if (def.boss && by !== 'player') dmg = Math.min(dmg * 0.1, c.hp - 1);
   if (c.curl > 0 && !c.cracked) { sfx('shell', c.pos); if (by === 'player') note(kind === 'snail' ? 'Hiding in its shell' : 'Curled up tight'); return; }
   if (kind === 'antlion') c.sinceHurt = 2.5;
   const hard = pt.armour && !c.cracked, clamped = c.clamp > 0 && !c.cracked;
@@ -3330,6 +3377,7 @@ function hurtBeast(c, dmg, by, hit) {
   const open = by === 'player' && c.dazed > 0 ? 1.75 : 1;   // it missed you and has not recovered
   const real = dmg * (pt.armour && c.cracked ? 1 : pt.m) * thick * open * (clamped ? 0.12 : 1), at = partPos(c, pt, V3());
   c.hp -= real; c.hurt = 0.14;
+  if (by === 'player' && open > 1 && !c.openHit) { c.openHit = true; huntEvent('open'); }
   if (by === 'player') {
     note(clamped ? 'Clamped down tight' : pt.weak ? (open > 1 ? 'WEAK POINT, WIDE OPEN!' : 'WEAK POINT!') : hard ? 'Deflected by armour' : open > 1 ? 'OPEN! Extra damage' : pt.n);
     if (hard) tip('weak');
@@ -3347,7 +3395,7 @@ function hurtBeast(c, dmg, by, hit) {
       c.wounds.push({ p: w, s: Math.min(pt.r, 0.6 * (def.scale || 1)) * (0.3 + Math.random() * 0.3), seg: pt.seg });
     }
   }
-  if (gore.on) {
+  if (gore.on && !def.boss) {
     if (pt.leg !== undefined && Math.random() < (def.big ? 0.15 : 0.7)) { if (severLeg(c, pt.leg) && by === 'player') note('Leg torn off!'); }
     else if (!pt.armour && real > maxHp(c) * 0.12 && Math.random() < 0.45) severLeg(c, Math.random() * c.legCount() | 0);
     if (def.chain && centiTear(c) && by === 'player') note('Tail torn off!');
@@ -3372,7 +3420,8 @@ function hurtBeast(c, dmg, by, hit) {
     c.anchor = null;
     sfx('death', c.pos, 0.8 + def.r * 0.3);
     c.dazed = 0;
-    if (by === 'player') addHeat(7 * payOf(classOf(c)));
+    if (by === 'player') { addHeat(7 * payOf(classOf(c))); huntEvent('kill', { c, weak: !!pt.weak }); }
+    if (def.boss) bossBeaten(c);
     if (by !== 'player' && BEASTS[by.kind].team !== 'ally') { by.feed = 3.5; by.meal = c; }
     return;
   }
@@ -3397,6 +3446,7 @@ function holdsShell(c, pt) {
     return true;
   }
   c.cracked = true; c.clamp = 0;
+  huntEvent('shell');
   note('SHELL BROKEN'); sfx('crunch', at, 1.4);
   return false;   // this bite goes in
 }
@@ -3480,6 +3530,7 @@ function playerBite(power = 1) {
     const f = LIFE.foods[food], k = FOODS[f.type];
     LIFE.foods.splice(food, 1);
     eat(k.food, k.heal, 1);
+    huntEvent('crumb');
     return;
   }
   if (!best) return;
@@ -3492,8 +3543,9 @@ function playerBite(power = 1) {
 
 // a heavy blow knocks the wind out of anything not far bigger than you
 function stagger(c) {
+  if (!c.dead && BEASTS[c.kind].boss) { staggerBoss(c); return; }
   if (c.dead || c.curl > 0 || classOf(c) > P.sp.tier + 1) return;
-  c.dazed = 1; c.wind = 0; c.dart = null; c.attacking = false; c.cool = Math.max(c.cool, 1);
+  c.openHit = false; c.dazed = 1; c.wind = 0; c.dart = null; c.attacking = false; c.cool = Math.max(c.cool, 1);
 }
 // a swing that was meant for you and found nothing leaves the attacker wide open
 function watchAttack(c, d) {
@@ -3502,8 +3554,9 @@ function watchAttack(c, d) {
     c.landed = false;
     c.aimed = c.foe === 'player' || !c.foe && def.team === 'enemy' && d < def.reach + 4;
     if (c.aimed && d < 14) tip('dodge');
-  } else if (!attacking && c.attacking && c.aimed && !c.landed && !c.fly && !c.free && LIFE.dead <= 0 && P.stealth <= 0 && d < def.reach + def.r + 7) {
-    c.dazed = 1.2; c.cool = Math.max(c.cool, 1.2);
+  } else if (!attacking && c.attacking && c.aimed && !c.landed && !c.fly && !c.free && LIFE.dead <= 0 && P.stealth <= 0 && (def.boss || d < def.reach + def.r + 7)) {
+    if (P.dodgeCd > DODGE_WAIT - 0.8) { note('DODGED'); huntEvent('dodge'); }   // it missed because you got out of the way
+    c.dazed = 1.2; c.openHit = false; c.cool = Math.max(c.cool, 1.2);
     tip('open');
   }
   c.attacking = attacking;
@@ -3650,6 +3703,7 @@ function think(c, dt) {
   c.cool = Math.max(0, c.cool - dt);
   c.pin = Math.max(0, c.pin - dt); c.rush = Math.max(0, c.rush - dt);
   if (c.free) { flyClear(c, dt); return; }
+  if (def.boss) { thinkBoss(c, dt); return; }
   if (c.dazed > 0) { c.dazed -= dt; c.vel = 0; c.wind = 0; c.dart = null; return; }
   if (thinkNewcomer(c, dt) || thinkHunter(c, dt)) return;
   c.vel = 0;
@@ -3794,7 +3848,7 @@ function updateLife(dt) {
   if (LIFE.spawnT <= 0 && !LIFE.frozen) { LIFE.spawnT = 0.6; populate(); }
 
   // trouble finds you if nothing has for a while, sooner as the danger rises
-  if (!LIFE.frozen && LIFE.dead <= 0 && homeDist(P.pos) > 38) {
+  if (!LIFE.frozen && !LIFE.boss && LIFE.dead <= 0 && homeDist(P.pos) > 38) {
     if (!inForest(P.pos)) addHeat(dt * 0.45);
     LIFE.eventT -= dt;
     if (LIFE.eventT <= 0) {
@@ -3804,7 +3858,9 @@ function updateLife(dt) {
     }
   }
 
-  if (!LIFE.frozen) {
+  updateBoss();
+  updateHunts(dt);
+  if (!LIFE.frozen && !LIFE.boss) {
     LIFE.fightT -= dt;
     if (LIFE.fightT <= 0) LIFE.fightT = startFight() ? 16 + Math.random() * 18 : 6;
   }
@@ -3908,6 +3964,7 @@ function updateLife(dt) {
 
 // is this the moment to dodge?
 function strikesNow(c) {
+  if (BEASTS[c.kind].boss) return !!c.now;
   if (c.foe && c.foe !== 'player') return false;
   if (c.leap) return c.leap.t > 0.45;
   if (c.dart) return true;
@@ -3929,7 +3986,13 @@ function updateLifeHUD(dt, marked) {
   if (hudCache.label !== label) { hudCache.label = label; $('morphlabel').textContent = label; }
   LIFE.targetT -= dt;
   const t = LIFE.target;
-  const show = t && LIFE.targetT > 0 && !t.dead;
+  const show = t && LIFE.targetT > 0 && !t.dead && t !== LIFE.boss;
+  const boss = LIFE.boss;
+  setStyle('bs', $('bossbar'), 'display', boss ? 'block' : 'none');
+  if (boss) {
+    if (hudCache.boss !== boss.kind) { hudCache.boss = boss.kind; $('bossbar').firstElementChild.textContent = BEASTS[boss.kind].name; }
+    setStyle('bshp', $('bossbar').querySelector('i'), 'width', Math.max(0, boss.hp / maxHp(boss) * 100).toFixed(1) + '%');
+  }
   setStyle('tg', $('target'), 'display', show ? 'block' : 'none');
   if (show) {
     const who = (t.elite ? 'Elite ' : '') + BEASTS[t.kind].name;
@@ -4829,6 +4892,7 @@ function hurtGiant(v, dmg) {
   thud(v.pos, 1);
   eat(GIANT_FOOD[v.name], P.sp.hp * 0.5, v.name === 'crow' ? 7 : 6);
   toast('You brought down the ' + name.toLowerCase());
+  huntEvent('giant');
 }
 
 const gMat = (o) => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.55 }, o));
@@ -5346,6 +5410,7 @@ const INDEX_LIST = [
   ['wildhornet', 'Wild Hornet', '4 cm'], ['wildmantis', 'Wild Mantis', '7.5 cm'], ['stagbeetle', 'Wild Stag Beetle', '6 cm'],
   ['tarantula', 'Tarantula', '10 cm'], ['giantcentipede', 'Giant Centipede', '14 cm'], ['scorpion', 'Scorpion', '12 cm'], ['shrew', 'Common Shrew', '7 cm'],
   ['bullfrog', 'Bullfrog', '15 cm'], ['greenlizard', 'Green Lizard', '30 cm'], ['mole', 'Mole', '14 cm'],
+  ['boss_mandible', 'Old Mandible', '2.2 cm'], ['boss_weaver', 'The Weaver Queen', '2.4 cm'], ['boss_ironback', 'Ironback', '5 cm'], ['boss_tyrant', 'The Log Tyrant', '12 cm'],
 ];
 
 // one creature posed at the origin, facing +z
@@ -5476,7 +5541,7 @@ function indexAreas() {
 
 let indexBuilt = '';
 function buildIndex() {
-  const areas = indexAreas(), state = areas.map(a => a.seen).join();
+  const areas = indexAreas(), met = bossesMet(), state = areas.map(a => a.seen).join() + met.join();
   if (indexBuilt === state) return;
   indexBuilt = state;
   const box = document.getElementById('index'), studio = indexStudio();
@@ -5488,14 +5553,14 @@ function buildIndex() {
     box.appendChild(head);
     for (const [kind, name, length] of area.list) {
       const card = document.createElement('button'), def = BEASTS[kind] || GIANT_STATS[kind];
-      const { group, weak } = indexModel(kind);
-      card.appendChild(shootModel(studio, group, weak, !area.seen));
+      const { group, weak } = indexModel(kind), known = area.seen && (!def.boss || met.includes(kind));
+      card.appendChild(shootModel(studio, group, weak, !known));
       const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; card.appendChild(el); };
-      add('b', area.seen ? name : '???');
-      if (area.seen) {
-        add('span', `${length} - health ${def.hp} - damage ${def.dmg}`);
+      add('b', known ? name : '???');
+      if (known) {
+        add('span', `${def.boss ? 'BOSS - ' : ''}${length} - health ${def.hp} - damage ${def.dmg}`);
         add('em', 'Weak: ' + [...new Set(weak.map(w => w.name))].join(', '));
-      } else add('span', 'Explore this area to learn about it');
+      } else add('span', area.seen ? 'A boss you have not met yet' : 'Explore this area to learn about it');
       box.appendChild(card);
     }
   }
@@ -6490,6 +6555,7 @@ function setForm(id) {
   P.sp = sp; P.r = sp.r;
   ant = sp.body ? buildMorphBody(sp.body) : MORPH.worker;
   showWorker(!sp.body);
+  applyLook();
   P.flying = false; P.wing = 1; P.cd = P.shield = P.stealth = P.strikeT = P.spraying = P.stun = P.burst = P.burrow = 0;
   P.dodge = P.safe = P.dodgeCd = P.charge = P.heavyCd = 0;
   P.up.copy(UP); P.vUp.copy(UP); P.grounded = false; P.vel.set(0, 0, 0); P.pos.y += 0.35;
@@ -6520,6 +6586,8 @@ function drawPlayer(dt, time) {
   c.open = P.flying ? 1 : 0;
   c.air = P.flying;
   c.ghost = P.stealth > 0;
+  const look = LOOKS[store.get('look2', '')];
+  c.look = look && !c.ghost ? look.tint : null;
   rayNeed = needFor(P.r);
   drawBeast(c, dt, time, true);
   rayNeed = 0;
@@ -6805,6 +6873,7 @@ function buyRecharge() {
   store.set('recharge', ++SAVE.recharge);
 }
 function resetProgress() {
+  resetHunts();
   SAVE.upgrades = {}; SAVE.morePoints = SAVE.recharge = 0;
   for (const [key, empty] of [['coins', 0], ['upgrades', {}], ['morepoints', 0], ['recharge', 0], ['found', []], ['seenForest', false]]) store.set(key, empty);
 }
@@ -7399,6 +7468,397 @@ function changeArea(forest) {
   if (forest) teleport(FOREST.x, 62, FOREST.x, 0);   // facing the world you have outgrown
   else teleport(0, 12, 45, -20);
   updateChunks(P.pos.x, P.pos.z, 14);
+}
+
+// ---- 099j_hunts.js
+// ============================================================ HUNTS AND BOSSES
+// Hunts belong to an area and are kept for good: each pays once, counts carry over between runs, and
+// three are open at a time. Bosses live in landmarks and are meant for one morph.
+
+// ---------- the bosses: existing creatures grown huge, with attacks of their own
+const BOSSES = [
+  { kind: 'boss_mandible', base: 'redsoldier', grow: 2.2, tier: 2, x: -45, z: 35, where: 'west of home', repeat: 15,
+    stats: { name: 'Old Mandible', hp: 900, dmg: 34, speed: 8, food: 450, wind: 0.55 }, moves: ['bite', 'charge'], helpers: ['redant', 2] },
+  { kind: 'boss_weaver', base: 'spider', grow: 2, tier: 3, x: -168, z: -88, where: 'in the Web Thicket', repeat: 40,
+    stats: { name: 'The Weaver Queen', hp: 2400, dmg: 55, speed: 11, food: 950, wind: 0.5 }, moves: ['bite', 'leap'], helpers: ['jumper', 2] },
+  { kind: 'boss_ironback', base: 'beetle', grow: 2, tier: 4, x: -108, z: 70, where: 'in Pebble Canyon', repeat: 90,
+    stats: { name: 'Ironback', hp: 6000, dmg: 120, speed: 11, food: 2200, wind: 0.6 }, moves: ['bite', 'charge', 'slam'] },
+  { kind: 'boss_tyrant', base: 'centipede', grow: 3, tier: 5, x: 50, z: -36, where: 'beside the Fallen Giant', repeat: 200,
+    stats: { name: 'The Log Tyrant', hp: 12000, dmg: 230, speed: 14, food: 4500, wind: 0.55 }, moves: ['bite', 'charge', 'slam'], helpers: ['centipede', 1] },
+];
+const bossOf = (kind) => BOSSES.find(b => b.kind === kind);
+for (const b of BOSSES) {
+  const o = BEASTS[b.base], k = b.grow;
+  BEASTS[b.kind] = Object.assign({}, o, b.stats, {
+    team: 'enemy', boss: true, big: true, r: o.r * k, h: o.h * k, reach: o.reach * k * 0.9, scale: (o.scale || 1) * k,
+    long: (o.long || 0) * k, sense: 45, cap: 1, wade: 9, mesh: o.chain ? undefined : b.base, venom: o.venom ? 5 : 0,
+  });
+  PARTS[b.kind] = PARTS[b.base].map(p => Object.assign({}, p, { p: p.p.clone().multiplyScalar(k), r: p.r * k }));
+  ICHOR[b.kind] = ICHOR[b.base];
+  SIZE_CLASS[b.kind] = b.tier + 1;
+}
+function defineBossLimbs() { for (const b of BOSSES) LIMBS[b.kind] = LIMBS[b.base]; }
+
+const bossesBeaten = () => store.get('bosses', []);
+const bossesMet = () => store.get('bossMet', []);
+const remember = (key, id) => { const list = store.get(key, []); if (!list.includes(id)) store.set(key, [...list, id]); };
+const bossSuits = (b) => P.sp.tier === b.tier || P.sp.tier === b.tier + 1;
+// the boss you could meet now, for the compass
+const bossWaiting = () => inForest(P.pos) ? null : BOSSES.find(b => bossSuits(b) && !LIFE.beat.includes(b.kind));
+
+function spawnBoss(b) {
+  let h = null;
+  for (let i = 0; i < 8 && !h; i++) h = surfaceAt(b.x + (Math.random() - 0.5) * i * 3, b.z + (Math.random() - 0.5) * i * 3, true);
+  if (!h) return false;
+  // the others clear out
+  LIFE.list = LIFE.list.filter(c => BEASTS[c.kind].team !== 'enemy' || c.pos.distanceTo(h.point) > 35);
+  const c = BEASTS[b.kind].chain ? newCentipede(h.point.x, h.point.z, false, b.kind) : makeBeast(b.kind, h.point, h.normal);
+  if (!c) return false;
+  if (P.sp.tier > b.tier) { c.hpk = 1.8; c.hp *= 1.8; c.power = 1.8; }   // it has grown too
+  c.intro = 1.8; c.cool = 0.6; c.foe = 'player';
+  c.fwd.subVectors(P.pos, c.pos).addScaledVector(c.up, -c.fwd.dot(c.up)).setY(0).normalize();
+  LIFE.boss = c;
+  remember('bossMet', b.kind);
+  toastNow(BEASTS[b.kind].name.toUpperCase());
+  tip('boss');
+  spray(h.point, 0x6a4a2c, 60, 12, true); sfx('dig', h.point); sfx('hiss', h.point, 2.4); LIFE.shake = 0.5;
+  return true;
+}
+// appear, give up, or make way
+function updateBoss() {
+  const c = LIFE.boss;
+  if (c) {
+    const b = bossOf(c.kind);
+    if (!LIFE.list.includes(c) || c.dead) { LIFE.boss = null; return; }
+    if (LIFE.dead > 0 || Math.hypot(P.pos.x - b.x, P.pos.z - b.z) > 90) {
+      LIFE.list.splice(LIFE.list.indexOf(c), 1);
+      LIFE.boss = null; LIFE.bossWait = U.time.value + 25;
+      if (LIFE.dead <= 0) toast('You got away');
+    }
+    return;
+  }
+  if (LIFE.frozen || LIFE.dead > 0 || inForest(P.pos) || U.time.value < LIFE.bossWait) return;
+  for (const b of BOSSES) {
+    if (Math.hypot(P.pos.x - b.x, P.pos.z - b.z) > 34 || LIFE.beat.includes(b.kind)) continue;
+    if (bossSuits(b)) spawnBoss(b);
+    else if (P.sp.tier < b.tier && !LIFE.hinted.includes(b.kind)) { LIFE.hinted.push(b.kind); toast('Something huge stirs here. Come back bigger'); }
+  }
+}
+function bossBeaten(c) {
+  const b = bossOf(c.kind), first = !bossesBeaten().includes(b.kind);
+  LIFE.beat.push(b.kind);
+  LIFE.boss = null;
+  LIFE.shake = 0.6;
+  store.set('coins', coinTotal() + b.repeat);
+  if (first) { remember('bosses', b.kind); toastQueue.unshift({ text: 'Head start unlocked: coming to the shop' }); }
+  toastNow(`${BEASTS[b.kind].name} is beaten  +${b.repeat} coins`);
+}
+// a heavy blow only checks a boss now and then
+function staggerBoss(c) {
+  if (U.time.value < (c.staggerAt || 0)) return;
+  c.staggerAt = U.time.value + 9;
+  c.dazed = 0.7; c.openHit = false; c.atk = null; c.wind = 0; c.dart = null; c.attacking = false; c.now = false;
+}
+
+const _bd = V3();
+const faceYou = (c, rate) => {
+  _bd.subVectors(P.pos, c.pos).addScaledVector(c.up, -_bd.dot(c.up));
+  if (_bd.lengthSq() > 0.01) c.fwd.lerp(_bd.normalize(), Math.min(1, rate)).normalize();
+};
+function startMove(c, type) {
+  const def = BEASTS[c.kind], dur = { bite: def.wind, charge: 0.75, leap: 0.65, slam: 1.0 }[type];
+  c.atk = { type, t: dur, dur, phase: 'wind', hit: false };
+  if (type !== 'bite') sfx('hiss', c.pos, 2);
+}
+function endMove(c, cool) {
+  const hurtBadly = c.hp < maxHp(c) * 0.35;   // desperate: it hardly pauses
+  c.atk = null; c.wind = 0; c.dart = null; c.now = false;
+  c.cool = cool * (hurtBadly ? 0.6 : 1);
+}
+function thinkBoss(c, dt) {
+  const def = BEASTS[c.kind], b = bossOf(c.kind);
+  c.vel = 0; c.now = false;
+  if (c.leap) {
+    const L = c.leap;
+    L.t += dt / L.dur;
+    const k = Math.min(1, L.t);
+    c.pos.lerpVectors(L.from, L.to, k).addScaledVector(UP, Math.sin(Math.PI * k) * L.high);
+    c.vel = 1; c.now = k > 0.45;
+    if (k >= 1) {
+      c.pos.copy(L.to); c.up.copy(L.up);
+      c.fwd.addScaledVector(c.up, -c.fwd.dot(c.up)).normalize();
+      c.leap = null;
+      if (c.pos.distanceTo(P.pos) < def.r + 1.6 + extraSize()) hurtPlayer(def.dmg, c);
+      spray(c.pos, 0x6a4a2c, 40, 10, true); sfx('dig', c.pos); LIFE.shake = 0.35;
+      endMove(c, 1.2);
+    }
+    return;
+  }
+  if (c.intro > 0) { c.intro -= dt; faceYou(c, dt * 3); return; }
+  if (c.dazed > 0) { c.dazed -= dt; c.wind = 0; c.dart = null; c.atk = null; return; }
+  if (LIFE.dead > 0 || W.mode === 'drown' || P.stealth > 0 || homeDist(P.pos) < SAFE_R) {
+    endMove(c, 0.5); c.foe = null;
+    wander(c, dt, def, def.speed * 0.3);
+    return;
+  }
+  c.foe = 'player';
+  const d = c.pos.distanceTo(P.pos), reach = def.reach + extraSize() * 0.7;
+  if (!c.helped && b.helpers && c.hp < maxHp(c) * 0.5) {
+    c.helped = true;
+    const [kind, n] = b.helpers;
+    for (let i = 0; i < n; i++) {
+      const s = surfaceAt(c.pos.x + (Math.random() - 0.5) * 14, c.pos.z + (Math.random() - 0.5) * 14, false);
+      if (!s || countOf(kind) >= BEASTS[kind].cap) continue;
+      const h = BEASTS[kind].chain ? newCentipede(s.point.x, s.point.z, false, kind) : makeBeast(kind, s.point, s.normal);
+      if (h) { h.foe = 'player'; h.state = 'hunt'; h.t = 14; }
+    }
+    toast(def.name + ' calls for help');
+    sfx('alert', c.pos, 2.5);
+  }
+  const m = c.atk;
+  if (!m) {
+    faceYou(c, dt * 3.5);
+    if (c.cool <= 0) {
+      const close = d < reach;
+      const can = b.moves.filter(t => t === 'bite' ? close : t === 'slam' ? d < reach + 3 : d > reach * 0.8 && d < 34);
+      if (can.length) { startMove(c, can[Math.random() * can.length | 0]); return; }
+    }
+    if (d > reach * 0.75) steer(c, dt, P.pos, def.speed * (c.cool > 0 ? 0.55 : 1));
+    return;
+  }
+  m.t -= dt;
+  if (m.phase === 'rush') {
+    // straight on: it cannot turn once it has committed
+    c.dart = m; c.vel = def.speed * 2.6; c.now = true;
+    if (!m.hit && c.pos.distanceTo(P.pos) < def.r * 0.8 + 1.4 + extraSize()) { m.hit = true; hurtPlayer(def.dmg, c); }
+    if (!walkBeast(c, c.vel * dt)) {   // into a wall: senseless for a while
+      endMove(c, 1);
+      c.attacking = false; c.dazed = 2.2; c.openHit = false; LIFE.shake = 0.35; sfx('thud', c.pos, 2);
+      note('It rammed the stone!');
+      return;
+    }
+    if (m.t <= 0) endMove(c, 1.1);
+    return;
+  }
+  c.wind = Math.max(0, m.t) / m.dur * def.wind;
+  c.now = m.t < 0.24 && m.type !== 'leap';
+  faceYou(c, dt * (m.type === 'charge' ? 4 : 2));
+  if (m.t > 0) return;
+  c.wind = 0; c.strike = 1;
+  if (m.type === 'bite') {
+    sfx('snap', c.pos, 2);
+    _bd.subVectors(P.pos, c.pos).normalize();
+    if (d < reach + 0.6 && _bd.dot(c.fwd) > 0.35) hurtPlayer(def.dmg, c);
+    endMove(c, 0.8);
+  } else if (m.type === 'charge') {
+    m.phase = 'rush'; m.t = 0.75; c.dart = m; sfx('leap', c.pos);
+  } else if (m.type === 'leap') {
+    const to = P.pos.clone(), up = P.up.clone();
+    if (!P.grounded) { to.y = heightAt(to.x, to.z); up.set(0, 1, 0); }
+    c.leap = { from: c.pos.clone(), to, up, t: 0, dur: 0.6, high: 3 + d * 0.2 };
+    sfx('leap', c.pos);
+  } else {   // slam: everything close is hit, whichever way it faces
+    const range = def.r + 6;
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU;
+      spray(V3(c.pos.x + Math.cos(a) * range * 0.7, c.pos.y + 0.2, c.pos.z + Math.sin(a) * range * 0.7), 0x8a6a40, 4, 6, true);
+    }
+    sfx('thud', c.pos, 2.5); LIFE.shake = 0.5;
+    if (d < range) hurtPlayer(def.dmg * 0.9, c);
+    endMove(c, 1.4);
+  }
+}
+
+// ============================================================ the hunts
+const kills = (...kinds) => (e) => kinds.includes(e.c.kind);
+const HUNTS = {
+  home: [
+    { id: 'crumbs', icon: 'crumb', name: 'Crumb collector', text: 'Eat 12 bits of food off the ground', goal: 12, coins: 5, on: 'crumb' },
+    { id: 'aphids', icon: 'catch', name: 'Aphid harvest', text: 'Catch 10 aphids', goal: 10, coins: 8, on: 'kill', test: kills('aphid') },
+    { id: 'springtails', icon: 'catch', name: 'Springtail snatcher', text: 'Catch 8 springtails', goal: 8, coins: 8, on: 'kill', test: kills('springtail') },
+    { id: 'morph', icon: 'morph', name: 'First change', text: 'Morph for the first time', goal: 1, coins: 10, state: () => P.sp.tier >= 2 },
+    { id: 'redants', icon: 'catch', name: 'Red tide', text: 'Defeat 8 red ants or red soldiers', goal: 8, coins: 12, on: 'kill', test: kills('redant', 'redsoldier') },
+    { id: 'dodges', icon: 'dodge', name: 'Quick feet', text: 'Dodge 10 attacks', goal: 10, coins: 15, on: 'dodge' },
+    { id: 'opens', icon: 'open', name: 'Wide open', text: 'Hit 10 attackers while they are open', goal: 10, coins: 15, on: 'open' },
+    { id: 'mandible', icon: 'boss', name: 'Old Mandible', text: 'Boss west of home. Meet it as your 2nd or 3rd morph', goal: 1, coins: 40, state: () => bossesBeaten().includes('boss_mandible') },
+    { id: 'weakkills', icon: 'weak', name: 'Sharp eye', text: 'Finish off 5 creatures with a weak point', goal: 5, coins: 20, on: 'kill', test: (e) => e.weak },
+    { id: 'shells', icon: 'shell', name: 'Shell cracker', text: 'Break open 2 shells', goal: 2, coins: 20, on: 'shell' },
+    { id: 'climb', icon: 'climb', name: 'High climber', text: 'Climb 20 cm off the ground', goal: 1, coins: 20, state: () => P.grounded && !inForest(P.pos) && (P.pos.y - heightAt(P.pos.x, P.pos.z)) * CM_PER_UNIT >= 20 },
+    { id: 'night', icon: 'night', name: 'Night out', text: 'Spend 90 seconds in the dark, far from home', goal: 90, coins: 25, on: 'night' },
+    { id: 'weaver', icon: 'boss', name: 'The Weaver Queen', text: 'Boss in the Web Thicket. 3rd or 4th morph', goal: 1, coins: 80, state: () => bossesBeaten().includes('boss_weaver') },
+    { id: 'elites', icon: 'elite', name: 'Elite slayer', text: 'Defeat 3 elite hunters', goal: 3, coins: 40, on: 'kill', test: (e) => e.c.elite },
+    { id: 'wasps', icon: 'wing', name: 'Wing clipper', text: 'Defeat 4 wasps or wild hornets', goal: 4, coins: 40, on: 'kill', test: kills('wasp', 'wildhornet') },
+    { id: 'beetles', icon: 'catch', name: 'Beetle breaker', text: 'Defeat 3 ground beetles', goal: 3, coins: 50, on: 'kill', test: kills('beetle') },
+    { id: 'ironback', icon: 'boss', name: 'Ironback', text: 'Boss in Pebble Canyon. 4th or 5th morph', goal: 1, coins: 150, state: () => bossesBeaten().includes('boss_ironback') },
+    { id: 'centipedes', icon: 'catch', name: 'Leg work', text: 'Defeat 2 centipedes', goal: 2, coins: 80, on: 'kill', test: kills('centipede', 'giantcentipede') },
+    { id: 'tyrant', icon: 'boss', name: 'The Log Tyrant', text: 'Boss beside the Fallen Giant. 5th morph', goal: 1, coins: 300, state: () => bossesBeaten().includes('boss_tyrant') },
+    { id: 'giant', icon: 'giant', name: 'Giant slayer', text: 'Bring down a frog, a lizard or a crow', goal: 1, coins: 200, on: 'giant' },
+    { id: 'outgrown', icon: 'forest', name: 'Outgrown', text: 'Reach your 6th morph and enter the Forest', goal: 1, coins: 250, state: () => forestSeen() },
+  ],
+  forest: [
+    { id: 'f_small', icon: 'catch', name: 'Small fry', text: 'Catch 10 creatures in the Forest', goal: 10, coins: 60, on: 'kill', test: (e) => BEASTS[e.c.kind].tiny },
+    { id: 'f_crumbs', icon: 'crumb', name: 'Berry gatherer', text: 'Eat 20 berries in the Forest', goal: 20, coins: 60, on: 'crumb' },
+    { id: 'f_each', icon: 'weak', name: 'Full menu', text: 'Catch each of the six kinds of small creature', goal: 6, coins: 150, on: 'kill', test: (e) => BEASTS[e.c.kind].tiny, each: true },
+    { id: 'f_night', icon: 'night', name: 'Night walker', text: 'Spend 90 seconds in the dark in the Forest', goal: 90, coins: 100, on: 'night' },
+    { id: 'f_old', icon: 'forest', name: 'The old ground', text: 'Walk to the middle of the world you left', goal: 1, coins: 80, state: () => inForest(P.pos) && Math.hypot(P.pos.x - FOREST.x, P.pos.z) < 12 },
+  ],
+};
+const AREAS = {
+  home: { name: 'HOME WILDS', coins: 1000, look: 'gold', lookName: 'Golden' },
+  forest: { name: 'THE FOREST', coins: 600, look: 'emerald', lookName: 'Emerald' },
+};
+const HUNT = { count: store.get('hunts', {}), done: store.get('huntsDone', []), tick: 0, night: 0 };
+const huntArea = () => inForest(P.pos) ? 'forest' : 'home';
+const huntDone = (h) => HUNT.done.includes(h.id);
+const activeHunts = (area) => HUNTS[area].filter(h => !huntDone(h)).slice(0, 3);
+
+function advanceHunt(area, h, amount) {
+  if (huntDone(h)) return;
+  HUNT.count[h.id] = Math.min(h.goal, (HUNT.count[h.id] || 0) + amount);
+  store.set('hunts', HUNT.count);
+  if (HUNT.count[h.id] < h.goal) return;
+  HUNT.done.push(h.id);
+  store.set('huntsDone', HUNT.done);
+  store.set('coins', coinTotal() + h.coins);
+  toast(`Hunt done: ${h.name}  +${h.coins} coins`);
+  sfx('ready');
+  if (HUNTS[area].every(huntDone)) {
+    store.set('coins', coinTotal() + AREAS[area].coins);
+    toast(`Every hunt done!  +${AREAS[area].coins} coins and the ${AREAS[area].lookName} look`);
+  }
+}
+// something happened that a hunt may be counting
+function huntEvent(type, e) {
+  const area = huntArea();
+  for (const h of activeHunts(area)) {
+    if (h.on !== type || h.test && !h.test(e)) continue;
+    if (h.each) {
+      const key = h.id + ':' + e.c.kind;
+      if (HUNT.count[key]) continue;
+      HUNT.count[key] = 1;
+    }
+    advanceHunt(area, h, 1);
+  }
+}
+function updateHunts(dt) {
+  if (LIFE.dead > 0) return;
+  // time out in the dark, counted a second at a time
+  if (DAY.night > 0.5 && (inForest(P.pos) || homeDist(P.pos) > 60)) {
+    HUNT.night += dt;
+    if (HUNT.night >= 1) { HUNT.night -= 1; huntEvent('night'); }
+  }
+  HUNT.tick -= dt;
+  if (HUNT.tick > 0) return;
+  HUNT.tick = 0.5;
+  for (const area in HUNTS) for (const h of activeHunts(area)) if (h.state && h.state()) advanceHunt(area, h, h.goal);
+  if (U.time.value > 6) tip('hunts');
+  showHuntCard();
+}
+const countText = (h) => huntDone(h) ? '✓' : h.goal > 1 ? `${Math.floor(HUNT.count[h.id] || 0)}/${h.goal}` : '';
+let huntCardText = '';
+function showHuntCard() {
+  const list = activeHunts(huntArea());
+  const text = list.map(h => h.id + countText(h)).join();
+  if (text === huntCardText) return;
+  huntCardText = text;
+  const box = $('huntcard');
+  box.innerHTML = list.length ? '<b>HUNTS</b>' : '';
+  for (const h of list) {
+    const row = document.createElement('div');
+    row.innerHTML = huntIcon(h.icon);
+    const name = document.createElement('span'), n = document.createElement('i');
+    name.textContent = h.name; n.textContent = countText(h);
+    row.append(name, n);
+    box.appendChild(row);
+  }
+}
+
+// ---------- little pictures, drawn here
+const ICONS = {
+  crumb: '<circle cx="9" cy="14" r="5"/><circle cx="16" cy="9" r="4"/>',
+  catch: '<path d="M4 5c6 1 8 4 8 9M20 5c-6 1-8 4-8 9M5 12l4 1M19 12l-4 1M12 14v6"/>',
+  morph: '<path d="M12 20V5M6 11l6-6 6 6M8 20h8"/>',
+  dodge: '<path d="M4 12h13M12 7l6 5-6 5M3 7h5M3 17h5"/>',
+  open: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>',
+  boss: '<path d="M4 18h16L18 7l-4 5-2-7-2 7-4-5z"/>',
+  weak: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
+  shell: '<path d="M4 16a8 8 0 0116 0zM11 8l2 3-2 2 2 3"/>',
+  climb: '<path d="M3 20l7-13 4 7 3-4 4 10zM10 7V3l4 2-4 2"/>',
+  night: '<path d="M19 15A8 8 0 019 5a8 8 0 1010 10z"/>',
+  elite: '<path d="M12 3l2.6 5.8 6.4.7-4.8 4.3 1.3 6.2-5.5-3.2L6.5 20l1.3-6.2L3 9.5l6.4-.7z"/>',
+  wing: '<path d="M4 14c3-9 12-11 16-9-1 8-8 12-16 9zM4 14c4-2 8-4 11-6"/>',
+  giant: '<path d="M12 21c-4 0-5-4-3-7s5-3 6 0 1 7-3 7zM6 9V5M10 7V3M14 7V3M18 9V5"/>',
+  forest: '<path d="M7 3l5 8H9l4 6H1l4-6H2zM17 8l4 6h-2l3 4h-9l3-4h-2zM7 17v4M17 18v3"/>',
+};
+const huntIcon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+
+// ---------- the Hunts page
+function buildHunts() {
+  const box = $('huntlist');
+  box.innerHTML = '';
+  const add = (parent, tag, text, cls) => { const el = document.createElement(tag); if (text) el.textContent = text; if (cls) el.className = cls; parent.appendChild(el); return el; };
+  for (const area in HUNTS) {
+    const a = AREAS[area], list = HUNTS[area], known = area === 'home' || forestSeen(), done = list.filter(huntDone).length;
+    add(box, 'div', known ? `${a.name}  -  ${done} of ${list.length} done` : `${a.name}  -  NOT EXPLORED YET`, 'areahead');
+    add(box, 'div', known ? `Finish them all: +${a.coins} coins and the ${a.lookName} look` : 'Explore the Forest to see its hunts', 'huntbonus');
+    if (!known) continue;
+    const now = activeHunts(area);
+    for (const h of list) {
+      const finished = huntDone(h), open = now.includes(h);
+      const row = add(box, 'button', '', 'huntrow ' + (finished ? 'done' : open ? 'now' : 'later'));
+      row.innerHTML = huntIcon(h.icon);
+      const mid = add(row, 'div');
+      add(mid, 'b', h.name + (open ? '  -  NOW' : ''));
+      add(mid, 'span', h.text);
+      const right = add(row, 'div', '', 'right');
+      add(right, 'b', countText(h));
+      add(right, 'span', finished ? 'paid' : `+${h.coins} coins`);
+    }
+  }
+  // looks won by finishing an area
+  const won = Object.keys(AREAS).filter(a => HUNTS[a].every(huntDone));
+  if (!won.length) return;
+  add(box, 'div', 'YOUR LOOK', 'areahead');
+  const row = add(box, 'div', '', 'row');
+  row.style.gridColumn = '1/-1';
+  for (const [look, name] of [['', 'Natural'], ...won.map(a => [AREAS[a].look, AREAS[a].lookName])]) {
+    const b = add(row, 'button', name, store.get('look2', '') === look ? 'on' : '');
+    b.onclick = () => { store.set('look2', look); applyLook(); buildHunts(); };
+  }
+}
+
+// ---------- looks: a colour over your own body
+const LOOKS = { gold: { tint: new THREE.Color(2.6, 1.9, 0.35), color: new THREE.Color(0xd9a21c) }, emerald: { tint: new THREE.Color(0.45, 2.1, 1.15), color: new THREE.Color(0x14a05a) } };
+function applyLook() {
+  const look = LOOKS[store.get('look2', '')], worker = MORPH.worker;
+  if (!worker) return;
+  const mats = new Set();
+  const take = (o) => o.traverse(m => { if (m.material) mats.add(m.material); });
+  take(worker.root);
+  for (const l of worker.legs) for (const m of [l.femur, l.tibia, l.tarsus, l.knee]) take(m);
+  for (const m of mats) {
+    if (!m.userData.natural) m.userData.natural = m.color.clone();
+    m.color.copy(m.userData.natural);
+    if (look) m.color.lerp(look.color, 0.85);
+  }
+}
+
+// ---------- testing
+function adminBoss(b) {
+  const form = ['soldierAnt', 'bulletAnt', 'stagBeetle', 'tarantula'][b.tier - 2];
+  morphInto(form);
+  teleport(b.x + 24, b.z + 4, b.x, b.z);
+  updateChunks(P.pos.x, P.pos.z, 14);
+  if (LIFE.boss) { LIFE.list.splice(LIFE.list.indexOf(LIFE.boss), 1); LIFE.boss = null; }
+  LIFE.beat = LIFE.beat.filter(k => k !== b.kind); LIFE.bossWait = 0;
+}
+function adminFinishHunts() {
+  for (const h of activeHunts(huntArea())) advanceHunt(huntArea(), h, h.goal);
+}
+function resetHunts() {
+  HUNT.count = {}; HUNT.done = []; huntCardText = '';
+  for (const [key, empty] of [['hunts', {}], ['huntsDone', []], ['bosses', []], ['bossMet', []], ['look2', '']]) store.set(key, empty);
+  applyLook();
 }
 
 // ---- 09_ambient.js
@@ -8494,12 +8954,13 @@ function showView(name) {
   view = name;
   $('coins').textContent = 'COINS ' + coinTotal();
   clearPadFocus();
-  for (const v of ['home', 'morph', 'upgrade', 'shop', 'tree', 'index', 'help', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
+  for (const v of ['home', 'morph', 'hunts', 'upgrade', 'shop', 'tree', 'index', 'help', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
   if (name === 'tree') buildTree();
   if (name === 'upgrade') openUpgrades();
   if (name === 'shop') openShop();
   if (name === 'index') buildIndex();
   if (name === 'help') buildHelp();
+  if (name === 'hunts') buildHunts();
   if (name === 'morph') buildMorphChoices();
   $('menu').classList.toggle('full', name === 'morph');   // nothing of the game shows behind the cards
   $('menu').scrollTop = 0;
@@ -8507,7 +8968,7 @@ function showView(name) {
 
 function wireUI() {
   for (const kind in BEASTS) {
-    if (BEASTS[kind].formOnly || BEASTS[kind].tiny) continue;
+    if (BEASTS[kind].formOnly || BEASTS[kind].tiny || BEASTS[kind].boss) continue;
     const b = document.createElement('button');
     b.textContent = BEASTS[kind].name;
     b.onclick = () => {
@@ -8521,6 +8982,13 @@ function wireUI() {
     };
     $('spawnrow').appendChild(b);
   }
+  for (const b of BOSSES) {
+    const btn = document.createElement('button');
+    btn.textContent = 'Fight ' + BEASTS[b.kind].name;
+    btn.onclick = () => { play(); adminBoss(b); };
+    $('bossrow').appendChild(btn);
+  }
+  $('finishhunts').onclick = () => { play(); adminFinishHunts(); };
   for (const name in GIANT_NAMES) {
     const b = document.createElement('button');
     b.textContent = 'Call the ' + GIANT_NAMES[name].toLowerCase();
@@ -8695,11 +9163,17 @@ function updateHUD(dt) {
   // your tribe's war band comes first, so you can always find your way to it
   const band = LIFE.list.find(c => c.band && !c.dead);
   const tribe = compassEls.get('tribe');
+  // a boss you are the right size for
+  const boss = bossWaiting(), bossEl = compassEls.get('boss');
+  if (boss) {
+    const entry = { p: { id: 'boss', name: 'BOSS', x: boss.x, z: boss.z, r: 20 }, d: Math.hypot(boss.x - P.pos.x, boss.z - P.pos.z) };
+    list.unshift(entry);
+  } else if (bossEl) bossEl.style.display = 'none';
   if (band) list.unshift({ p: { id: 'tribe', name: 'YOUR TRIBE', x: band.pos.x, z: band.pos.z, r: 8 }, d: Math.hypot(band.pos.x - P.pos.x, band.pos.z - P.pos.z) });
   else if (tribe) tribe.style.display = 'none';
   for (const { p, d } of list) {
     let el = compassEls.get(p.id);
-    if (!el) { el = document.createElement('div'); $('compass').appendChild(el); compassEls.set(p.id, el); if (p.id === 'tribe') el.style.color = '#c8f26a'; }
+    if (!el) { el = document.createElement('div'); $('compass').appendChild(el); compassEls.set(p.id, el); if (p.id === 'tribe') el.style.color = '#c8f26a'; if (p.id === 'boss') el.style.color = '#ff8a6a'; }
     let rel = Math.atan2(p.x - P.pos.x, p.z - P.pos.z) - heading;
     rel = Math.atan2(Math.sin(rel), Math.cos(rel));
     const x = 210 - rel * 150;
