@@ -165,6 +165,7 @@ body.touch #ability .cd,body.touch #ability .wing{margin-left:auto;margin-right:
 @media (max-width:1000px){body.touch #compass{top:calc(70px + env(safe-area-inset-top));width:300px}
  body.touch #target{top:120px} body.touch #ability{bottom:calc(100% - 190px)}}
 #looks button{min-width:46px;padding:11px 0;font-size:16px}
+.areahead{grid-column:1/-1;margin:16px 0 2px;padding:9px 0;font-size:17px;letter-spacing:.28em;color:#ffe08a;border-bottom:2px solid rgba(225,215,140,.4)}
 .screen{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 #touch{position:absolute;left:0;right:0;top:0;bottom:env(safe-area-inset-bottom)}
 body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
@@ -1775,6 +1776,14 @@ function solveKnee(hip, end, l1, l2, pole, out) {
   return out.copy(hip).addScaledVector(_a, a).addScaledVector(_o, h);
 }
 
+// the shape of a bite over its short life (1 down to 0): draw back, lunge, settle
+function biteCurve(strike) {
+  const p = 1 - strike;
+  if (p < 0.25) return -0.4 * (p / 0.25);
+  if (p < 0.55) return -0.4 + 1.4 * ((p - 0.25) / 0.3);
+  return 1 - (p - 0.55) / 0.45;
+}
+
 function buildAnt(look) {
   const chitin = new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.3, metalness: 0.15, emissive: look.glow });
   const dark = new THREE.MeshStandardMaterial({ color: look.dark, roughness: 0.38, metalness: 0.15, emissive: 0x0d0402 });
@@ -1829,7 +1838,7 @@ function buildAnt(look) {
   const basis = new THREE.Matrix4(), X = new THREE.Vector3(), want = new THREE.Vector3(), hip = new THREE.Vector3(),
     knee = new THREE.Vector3(), ankle = new THREE.Vector3(), pole = new THREE.Vector3(), down = new THREE.Vector3(),
     reach = new THREE.Vector3(), tip = new THREE.Vector3();
-  let phase = 0, first = true;
+  let phase = 0, first = true, airT = 0, squash = 0;
 
   // drop a point onto whatever surface is under it
   const snap = (p, up, out) => {
@@ -1845,8 +1854,14 @@ function buildAnt(look) {
     root.position.copy(st.pos);
     phase += dt * (3 + st.speed * 3.2);
     const moving = st.speed > 0.4;
-    body.position.set(0, 0.3 + (moving ? Math.sin(phase) * 0.012 : Math.sin(st.time * 2) * 0.004), st.bite * 0.12);
-    head.rotation.x = st.bite * 0.25;
+    // a dip as it lands
+    if (!st.grounded) airT += dt;
+    else { if (airT > 0.2) squash = 1; airT = 0; }
+    squash = Math.max(0, squash - dt * 5);
+    const lunge = st.bite > 0 ? biteCurve(st.bite) : 0;
+    body.position.set(0, 0.3 + (moving ? Math.sin(phase) * 0.012 : Math.sin(st.time * 2) * 0.004) - Math.sin(squash * Math.PI) * 0.08, lunge * 0.14);
+    body.rotation.x = lunge < 0 ? lunge * 0.3 : lunge * 0.1;
+    head.rotation.x = Math.max(lunge, 0) * 0.28;
     gaster.rotation.x = 0.1 + Math.sin(st.time * 1.7) * 0.04;
     for (const j of jaws) j.g.rotation.y = j.s * (0.16 + (st.bite > 0 ? Math.sin(st.bite * Math.PI) * 0.55 : Math.max(0, Math.sin(st.time * 0.9)) * 0.08));
     for (const a of antennae) {
@@ -1877,7 +1892,8 @@ function buildAnt(look) {
           l.foot.lerpVectors(l.from, l.to, l.t).addScaledVector(st.up, Math.sin(Math.PI * l.t) * 0.17);
         }
       } else {
-        want.addScaledVector(st.up, 0.08 + Math.sin(st.time * 14 + l.rest.z * 9) * 0.06);
+        // legs drawn up under the body while it is off the ground
+        want.lerp(_a.copy(st.pos).addScaledVector(st.up, 0.22), 0.3).addScaledVector(st.up, Math.sin(st.time * 9 + l.rest.z * 9) * 0.025);
         l.foot.lerp(want, Math.min(1, dt * 18));
         l.t = 1;
       }
@@ -1899,7 +1915,7 @@ function buildAnt(look) {
     }
     first = false;
   }
-  return { root, legs, update, reset() { first = true; } };
+  return { root, legs, update, reset() { first = true; airT = squash = 0; } };
 }
 
 // ---- 07_species.js
@@ -2655,29 +2671,57 @@ const _cx = V3(), _basis = new THREE.Matrix4(), _body = new THREE.Matrix4(), _cq
 
 // place one creature's body and legs. detail: feet are planted on the real surface only when close
 function drawBeast(c, dt, time, detail) {
-  if (BEASTS[c.kind].chain) { drawCentipede(c, time); return; }
+  if (BEASTS[c.kind].chain) { drawCentipede(c, time, dt); return; }
   const curled = c.curl > 0, key = BEASTS[c.kind].mesh || (curled && c.kind === 'woodlouse' ? 'woodlouseBall'
     : c.kind === 'ladybug' && (c.open > 0 || c.fly) ? 'ladybugOpen' : c.kind), mesh = herd.meshes[key];
   const n = herd.counts[key];
   if (n >= mesh.instanceMatrix.count) return;
-  _cx.crossVectors(c.up, c.fwd).normalize();
-  _basis.makeBasis(_cx, c.up, c.fwd);
+  // the body swings round smoothly even when the creature changes its mind in an instant
+  if (!c.vf) { c.vf = c.fwd.clone(); c.vu = c.up.clone(); }
+  const ease = 1 - Math.exp(-dt * 16);
+  c.vu.lerp(c.up, ease).normalize();
+  c.vf.lerp(c.fwd, ease).addScaledVector(c.vu, -c.vf.dot(c.vu));
+  if (c.vf.lengthSq() < 1e-3) c.vf.copy(c.fwd);
+  c.vf.normalize();
+  _cx.crossVectors(c.vu, c.vf).normalize();
+  _basis.makeBasis(_cx, c.vu, c.vf);
   _cq.setFromRotationMatrix(_basis);
   const def = BEASTS[c.kind], K = def.scale || 1;   // big creatures are small models drawn larger
   _body.compose(c.pos, _cq, _one.setScalar(K));
-  const moving = c.vel > 0.2;
-  // rear back while winding up to strike, snap forward on the bite; the dead lie on their backs
-  let pitch = 0, lift = moving ? Math.abs(Math.sin(time * 9 + c.id)) * def.h * 0.035 : Math.sin(time * 2 + c.id) * def.h * 0.012, push = 0;
-  if (c.wind > 0) { pitch = -0.34 * (1 - c.wind / def.wind); lift += def.h * 0.12; }
-  if (c.strike > 0) push = Math.sin(c.strike * Math.PI) * def.r * 0.5;
+  const moving = c.vel > 0.2, gait = def.gait;
+  // the step rhythm follows how fast it is really going
+  c.phase = (c.phase === undefined ? c.id : c.phase) + (moving ? dt * clamp(c.vel / def.r * 2.2, 5, 16) : 0);
+  let pitch = 0, lift = moving ? Math.abs(Math.sin(c.phase)) * def.h * 0.045 : Math.sin(time * 2 + c.id) * def.h * 0.012, push = 0, sway = 0, roll = 0;
+  // some have a walk of their own
+  let airborne = !!c.leapt;
+  if (gait === 'hop' && !c.dead) {
+    const hop = moving && !c.leapt ? Math.sin(c.phase * 0.55) : 0;
+    if (hop > 0.05) { airborne = true; lift += hop * def.h * 0.65; pitch -= Math.cos(c.phase * 0.55) * 0.24; }
+    else if (c.leapt) pitch -= 0.14;
+  } else if (gait === 'sway' && moving) sway = Math.sin(c.phase * 0.6) * 0.13;
+  else if (gait === 'waddle' && moving) { roll = Math.sin(c.phase * 0.55) * 0.12; sway = Math.sin(c.phase * 0.55) * 0.05; }
+  // rear back while winding up to strike; a bite draws back, then lunges
+  if (c.wind > 0) { pitch -= 0.34 * (1 - c.wind / def.wind); lift += def.h * 0.12; }
+  if (c.strike > 0) {
+    const k = biteCurve(c.strike);
+    push = k * def.r * 0.55;
+    pitch += k < 0 ? k * 0.35 : k * 0.12;
+  }
+  if (c.hurt > 0 && !c.dead) { const k = c.hurt / 0.14; push -= def.r * 0.28 * k; pitch -= 0.15 * k; }   // flinch
+  if (c.squash > 0) lift -= Math.sin(c.squash * Math.PI) * def.h * 0.18;
   if (c.clamp > 0) lift = -def.h * 0.3;   // pulled down tight against the ground
+  // the dying keel over rather than snapping onto their backs
+  let fall = 0;
+  if (c.dead) { c.dieT = Math.min(1, (c.dieT || 0) + dt * 2.4); fall = c.dieT * c.dieT * (3 - 2 * c.dieT); }
   _hm.makeTranslation(0, lift / K, push / K);
   const bm = _body.clone().multiply(_hm);
   let tilt = 0;
   for (let i = 0; i < LIMBS[c.kind].legs.length; i++) if (c.lost[i]) tilt -= LIMBS[c.kind].legs[i].side * (0.8 / LIMBS[c.kind].legs.length);
   if (tilt && !c.dead) bm.multiply(_hm.makeRotationZ(tilt + Math.sin(time * 11 + c.id) * (moving ? 0.09 : 0.01)));
+  if (sway && !c.dead) bm.multiply(_hm.makeRotationY(sway));
+  if (roll && !c.dead) bm.multiply(_hm.makeRotationZ(roll));
   if (pitch) bm.multiply(_hm.makeRotationX(pitch));
-  if (c.dead) bm.multiply(_hm.makeTranslation(0, def.h * 1.6 / K, 0)).multiply(_hm.makeRotationZ(Math.PI));
+  if (c.dead) bm.multiply(_hm.makeTranslation(0, def.h * (1.6 * fall + 0.3 * Math.sin(fall * Math.PI)) / K, 0)).multiply(_hm.makeRotationZ(Math.PI * fall));
   // antlions sit down in the sand until they heave up
   if (c.kind === 'antlion' && !c.dead) bm.premultiply(_hm.makeTranslation(0, -(1 - c.rise) * 0.65, 0));
   mesh.setMatrixAt(n, bm);
@@ -2715,10 +2759,17 @@ function drawBeast(c, dt, time, detail) {
     if (c.air && !c.dead) {   // legs trail under it in flight
       _want.copy(leg.rest).multiplyScalar(0.6); _want.y = -0.1;
       f.p.copy(_want.applyMatrix4(bm)); f.t = 1;
-    } else if (c.dead) {
-      _want.copy(leg.hip).multiplyScalar(2.2).applyMatrix4(bm);
+    } else if (c.dead) {   // legs curl up as it goes still
+      _want.copy(leg.hip).multiplyScalar(2.2 - 0.5 * fall).applyMatrix4(bm);
       _want.addScaledVector(c.up, def.h * 0.4);
-      f.p.copy(_want); f.t = 1;
+      f.p.lerp(_want, Math.min(1, dt * 10)); f.t = 1;
+    } else if (gait === 'hop' && airborne) {   // hind legs kicked out behind, fore legs reaching
+      const hind = leg.rest.z < 0;
+      f.p.set(leg.rest.x * (hind ? 0.55 : 0.85), hind ? leg.hip.y * 0.35 : 0.12, leg.rest.z + (hind ? -1.1 : 0.35)).applyMatrix4(bm);
+      f.t = 1;
+    } else if (c.leapt) {   // drawn up under the body
+      _want.set(leg.rest.x * 0.72, leg.hip.y * 0.3, leg.rest.z * 0.8).applyMatrix4(bm);
+      f.p.lerp(_want, Math.min(1, dt * 18)); f.t = 1;
     } else if (detail && c.kind !== 'strider') {   // a strider's feet rest on the water, not the bed
       _want.addScaledVector(c.fwd, Math.min(c.vel * 0.05, step));
       if (f.t >= 1) {
@@ -3247,6 +3298,7 @@ function playerBite() {
 
 // every so often two of them go at each other where you can watch
 function startFight() {
+  if (inForest(P.pos)) return true;   // the first area's fighters do not live in the Forest
   const near = LIFE.list.filter(c => !c.dead && c.foe !== 'player' && c.pos.distanceTo(P.pos) < 38);
   const pit = (a, b) => {
     a.foe = b; a.state = 'hunt'; a.t = 18; a.feed = 0;
@@ -4015,7 +4067,7 @@ function pushHerd(key, m, tint) {
   mesh.setMatrixAt(n, m); mesh.setColorAt(n, tint); herd.counts[key] = n + 1;
 }
 const centiM = new THREE.Matrix4();
-function drawCentipede(c, time) {
+function drawCentipede(c, time, dt = 0) {
   centiFollow(c);
   const def = BEASTS[c.kind], K = def.scale || 1, ichor = ICHOR[c.kind];
   const tint = _gc.setRGB(1, 1, 1);
@@ -4026,7 +4078,10 @@ function drawCentipede(c, time) {
   frameMatrix(c.pos, c.up, c.fwd, centiM, K);
   if (rear) centiM.multiply(_sm.makeTranslation(0, rear * 0.8, 0)).multiply(_sm.makeRotationX(-rear * 0.6));
   if (c.strike > 0) centiM.multiply(_sm.makeTranslation(0, 0, Math.sin(c.strike * Math.PI) * 0.8));
-  if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.3, 0)).multiply(_sm.makeRotationZ(Math.PI));
+  // it rolls over from the head back, one segment after another
+  if (c.dead) c.dieT = Math.min(1, (c.dieT || 0) + dt * 1.4);
+  const over = (i) => smooth(0, 1, clamp((c.dieT || 0) * 1.9 - i * 0.07, 0, 1));
+  if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.3 * over(0), 0)).multiply(_sm.makeRotationZ(Math.PI * over(0)));
   pushHerd('centiHead', centiM, tint);
   for (const w of c.wounds) if (w.seg === undefined) drawWound(_sv.copy(w.p).applyMatrix4(centiM), w.s, ichor);
   const a = L.feelers;
@@ -4041,7 +4096,7 @@ function drawCentipede(c, time) {
   for (let i = 0; i < c.nseg; i++) {
     const s = c.segs[i];
     frameMatrix(s.pos, s.up, s.fwd, centiM, K);
-    if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.2, 0)).multiply(_sm.makeRotationZ(Math.PI + Math.sin(i) * 0.25));
+    if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.2 * over(i + 1), 0)).multiply(_sm.makeRotationZ((Math.PI + Math.sin(i) * 0.25) * over(i + 1)));
     pushHerd('centiSeg', centiM, tint);
     for (const w of c.wounds) if (w.seg === i) drawWound(_sv.copy(w.p).applyMatrix4(centiM), w.s, ichor);
     const last = i === c.nseg - 1;
@@ -5116,7 +5171,7 @@ function indexPhoto(studio, kind) {
   const { group, weak } = indexModel(kind);
   return { cv: shootModel(studio, group, weak), weak };
 }
-function shootModel(studio, group, weak) {
+function shootModel(studio, group, weak, hidden) {
   const { r, sc, cam } = studio;
   sc.add(group);
   group.updateMatrixWorld(true);
@@ -5140,8 +5195,15 @@ function shootModel(studio, group, weak) {
   const bg = g.createRadialGradient(200, 120, 20, 200, 150, 300);
   bg.addColorStop(0, '#e4efb4'); bg.addColorStop(1, '#667f3a');
   g.fillStyle = bg; g.fillRect(0, 0, 400, 300);
-  g.drawImage(r.domElement, 0, 0);
-  for (const wk of weak) {
+  if (hidden) {   // only the black shape of it
+    const dark = document.createElement('canvas'); dark.width = 400; dark.height = 300;
+    const d = dark.getContext('2d');
+    d.drawImage(r.domElement, 0, 0);
+    d.globalCompositeOperation = 'source-in';
+    d.fillStyle = '#0b1006'; d.fillRect(0, 0, 400, 300);
+    g.drawImage(dark, 0, 0);
+  } else g.drawImage(r.domElement, 0, 0);
+  for (const wk of hidden ? [] : weak) {
     p.copy(wk.at).project(cam);
     const x = (p.x + 1) * 200, y = (1 - p.y) * 150;
     for (const [width, color] of [[7, '#fff'], [4, '#e81c10']]) {
@@ -5152,21 +5214,49 @@ function shootModel(studio, group, weak) {
   return cv;
 }
 
-let indexBuilt = false;
+// the creatures of each area. The Forest's are the great ones of home, now small, and the three giants
+const FOREST_KINDS = ['bullfrog', 'greenlizard', 'mole'];
+const forestSeen = () => store.get('seenForest', false) || ['bullfrog', 'greenLizard', 'mole'].some(id => foundSet().has(id));
+const sizeOf = (length) => parseFloat(length) * (length.endsWith('mm') ? 0.1 : 1);
+function indexAreas() {
+  const lengthOf = Object.fromEntries(INDEX_LIST.map(([kind, , length]) => [kind, length]));
+  const home = INDEX_LIST.filter(([kind]) => !FOREST_KINDS.includes(kind));
+  const forest = INDEX_LIST.filter(([kind]) => FOREST_KINDS.includes(kind));
+  for (const id in FOREST_PREY) {
+    const big = BEASTS[id].tiny;
+    forest.push([id, BEASTS[big].name.replace(/^(Wild|Common) /, ''), lengthOf[big]]);
+  }
+  const bySize = (a, b) => sizeOf(a[2]) - sizeOf(b[2]);
+  return [
+    { name: 'HOME WILDS', seen: true, list: home.sort(bySize) },
+    { name: 'THE FOREST', seen: forestSeen(), list: forest.sort(bySize) },
+  ];
+}
+
+let indexBuilt = '';
 function buildIndex() {
-  if (indexBuilt) return;
-  indexBuilt = true;
+  const areas = indexAreas(), state = areas.map(a => a.seen).join();
+  if (indexBuilt === state) return;
+  indexBuilt = state;
   const box = document.getElementById('index'), studio = indexStudio();
-  for (const [kind, name, length] of INDEX_LIST) {
-    const card = document.createElement('button'), def = BEASTS[kind] || GIANT_STATS[kind];
-    const { cv, weak } = indexPhoto(studio, kind);
-    card.appendChild(cv);
-    const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; card.appendChild(el); };
-    add('b', name);
-    add('span', `${length} - health ${def.hp} - damage ${def.dmg}`);
-    const names = [...new Set(weak.map(w => w.name))];
-    add('em', 'Weak: ' + names.join(', '));
-    box.appendChild(card);
+  box.innerHTML = '';
+  for (const area of areas) {
+    const head = document.createElement('div');
+    head.className = 'areahead';
+    head.textContent = area.seen ? area.name : area.name + '  -  NOT EXPLORED YET';
+    box.appendChild(head);
+    for (const [kind, name, length] of area.list) {
+      const card = document.createElement('button'), def = BEASTS[kind] || GIANT_STATS[kind];
+      const { group, weak } = indexModel(kind);
+      card.appendChild(shootModel(studio, group, weak, !area.seen));
+      const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; card.appendChild(el); };
+      add('b', area.seen ? name : '???');
+      if (area.seen) {
+        add('span', `${length} - health ${def.hp} - damage ${def.dmg}`);
+        add('em', 'Weak: ' + [...new Set(weak.map(w => w.name))].join(', '));
+      } else add('span', 'Explore this area to learn about it');
+      box.appendChild(card);
+    }
   }
   studio.r.dispose();
   studio.r.forceContextLoss();
@@ -6136,6 +6226,11 @@ function buildMorphBody(kind) {
     update(dt, st) {
       c.pos.copy(st.pos); c.up.copy(st.up); c.fwd.copy(st.fwd); c.vel = st.speed;
       c.strike = st.bite;
+      // off the ground without wings out: legs tuck, and there is a dip on landing
+      if (!st.grounded && !P.flying) c.airT = (c.airT || 0) + dt;
+      else { if (c.airT > 0.2 && st.grounded) c.squash = 1; c.airT = 0; }
+      c.leapt = c.airT > 0.08;
+      c.squash = Math.max(0, (c.squash || 0) - dt * 5);
     },
     reset() {
       for (const f of c.feet) { f.p.copy(P.pos); f.t = 1; }
@@ -6469,7 +6564,7 @@ function buyRecharge() {
 }
 function resetProgress() {
   SAVE.upgrades = {}; SAVE.morePoints = SAVE.recharge = 0;
-  for (const [key, empty] of [['coins', 0], ['upgrades', {}], ['morepoints', 0], ['recharge', 0], ['found', []]]) store.set(key, empty);
+  for (const [key, empty] of [['coins', 0], ['upgrades', {}], ['morepoints', 0], ['recharge', 0], ['found', []], ['seenForest', false]]) store.set(key, empty);
 }
 
 // ---------- the 3D model and picture of each morph
@@ -6946,9 +7041,9 @@ function buildForest(oldColliders) {
 
 // ---------- the morph 6 bodies (already in Forest units)
 Object.assign(BEASTS, {
-  bullfrog:    { name: 'Bullfrog',     team: 'neutral', hp: 2000, speed: 3, dmg: 240, reach: 2, wind: 0.5, sense: 8, food: 300, r: 1.3, h: 1.2, climbs: false, cap: 2, formOnly: true, unit: 8, wade: 99 },
-  greenlizard: { name: 'Green Lizard', team: 'neutral', hp: 1700, speed: 4, dmg: 270, reach: 2, wind: 0.5, sense: 8, food: 300, r: 1.5, h: 0.9, climbs: true,  cap: 2, formOnly: true, unit: 8, wade: 1.1 },
-  mole:        { name: 'Mole',         team: 'neutral', hp: 2200, speed: 3, dmg: 230, reach: 2, wind: 0.5, sense: 8, food: 300, r: 1.4, h: 1.2, climbs: false, cap: 2, formOnly: true, unit: 8, wade: 1 },
+  bullfrog:    { name: 'Bullfrog',     team: 'neutral', hp: 2000, speed: 3, dmg: 240, reach: 2, wind: 0.5, sense: 8, food: 300, r: 1.3, h: 1.2, climbs: false, cap: 2, formOnly: true, unit: 8, wade: 99, gait: 'hop' },
+  greenlizard: { name: 'Green Lizard', team: 'neutral', hp: 1700, speed: 4, dmg: 270, reach: 2, wind: 0.5, sense: 8, food: 300, r: 1.5, h: 0.9, climbs: true,  cap: 2, formOnly: true, unit: 8, wade: 1.1, gait: 'sway' },
+  mole:        { name: 'Mole',         team: 'neutral', hp: 2200, speed: 3, dmg: 230, reach: 2, wind: 0.5, sense: 8, food: 300, r: 1.4, h: 1.2, climbs: false, cap: 2, formOnly: true, unit: 8, wade: 1, gait: 'waddle' },
 });
 Object.assign(ICHOR, { bullfrog: 0x8a0c08, greenlizard: 0x8a0c08, mole: 0x8a0c08 });
 function bullfrogGeo() {
@@ -7054,6 +7149,7 @@ function populateForest() {
 
 // ---------- crossing over. Called while the screen is covered by the morph menu
 function changeArea(forest) {
+  if (forest) store.set('seenForest', true);
   releasePlayer(false);
   LIFE.list = []; LIFE.foods = []; LIFE.target = null;
   if (GIANT.cur) { scene.remove(GIANT.cur.g.root); GIANT.cur = null; }
