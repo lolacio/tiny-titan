@@ -60,7 +60,7 @@ button.admin{opacity:.75;font-size:13px;padding:8px}
 .card{background:rgba(10,18,6,.5);border:1px solid rgba(225,215,140,.18);border-radius:12px;padding:6px 14px 10px;margin:12px 0}
 .card .lbl{margin-top:6px}
 button.back{margin-top:16px;border-radius:30px;padding:9px 40px}
-#tree{position:relative;width:640px;height:1040px;margin:0 auto}
+#tree{position:relative;width:640px;height:1440px;margin:0 auto}
 #tree svg{position:absolute;left:0;top:0}
 #tree button{position:absolute;width:112px;height:128px;padding:5px;border-radius:12px;background:rgba(14,22,8,.92);border:2px solid rgba(225,215,140,.25);letter-spacing:0}
 #tree button.found{border-color:#d9e77a;box-shadow:0 0 18px rgba(217,231,122,.35)}
@@ -2041,16 +2041,22 @@ const SPECIES = {
   tarantula:   { name: 'Tarantula', tier: 5, hp: 750, speed: 16, dash: 1.6, jump: 22, damage: 110, abilities: ['pounce'], morphsTo: ['mole', 'bullfrog'] },
   scorpion:    { name: 'Scorpion', tier: 5, hp: 900, speed: 14, dash: 1.5, jump: 14, damage: 105, abilities: ['pincer'], morphsTo: ['greenLizard', 'mole'] },
   giantCentipede: { name: 'Giant Centipede', tier: 5, hp: 650, speed: 19, dash: 1.6, jump: 16, damage: 130, abilities: ['venomBite'], morphsTo: ['bullfrog', 'greenLizard'] },
-  bullfrog:    { name: 'Bullfrog', tier: 6, hp: 2000, speed: 11, dash: 1.6, jump: 22, damage: 240, abilities: ['tongue'], morphsTo: [] },
-  greenLizard: { name: 'Green Lizard', tier: 6, hp: 1700, speed: 15, dash: 1.8, jump: 11, damage: 270, abilities: ['burst'], morphsTo: [] },
-  mole:        { name: 'Mole', tier: 6, hp: 2200, speed: 10, dash: 1.5, jump: 8, damage: 230, abilities: ['burrow'], morphsTo: [] },
+  bullfrog:    { name: 'Bullfrog', tier: 6, hp: 2000, speed: 11, dash: 1.6, jump: 22, damage: 240, abilities: ['tongue'], morphsTo: ['hedgehog', 'grassSnake'] },
+  greenLizard: { name: 'Green Lizard', tier: 6, hp: 1700, speed: 15, dash: 1.8, jump: 11, damage: 270, abilities: ['burst'], morphsTo: ['grassSnake', 'brownRat'] },
+  mole:        { name: 'Mole', tier: 6, hp: 2200, speed: 10, dash: 1.5, jump: 8, damage: 230, abilities: ['burrow'], morphsTo: ['brownRat', 'hedgehog'] },
+  hedgehog:    { name: 'Hedgehog', tier: 7, hp: 5200, speed: 9, dash: 1.5, jump: 8, damage: 520, abilities: ['spines'], morphsTo: ['stoat', 'fox'] },
+  grassSnake:  { name: 'Grass Snake', tier: 7, hp: 4300, speed: 17, dash: 1.6, jump: 6, damage: 640, abilities: ['constrict'], morphsTo: ['stoat', 'blackbird'] },
+  brownRat:    { name: 'Brown Rat', tier: 7, hp: 4600, speed: 18, dash: 1.7, jump: 14, damage: 560, abilities: ['gnaw'], morphsTo: ['blackbird', 'fox'] },
+  stoat:       { name: 'Stoat', tier: 8, hp: 11000, speed: 22, dash: 1.7, jump: 16, damage: 1250, abilities: ['stalk'], morphsTo: [] },
+  blackbird:   { name: 'Blackbird', tier: 8, hp: 9000, speed: 16, dash: 1.8, jump: 12, damage: 1050, abilities: ['swoop'], morphsTo: [] },
+  fox:         { name: 'Fox', tier: 8, hp: 15000, speed: 24, dash: 1.6, jump: 20, damage: 1500, abilities: ['pounce'], morphsTo: [] },
 };
 
 // ============================================================ THE CREATURE TREE
 // Every morph is shown with a picture of its real model; the ones you have been glow.
 const ABILITY_NAMES = { bite: 'Bite', carry: 'Carry food', crushingJaws: 'Crushing jaws', shellBlock: 'Shell block', shortFlight: 'Short flight', pounce: 'Pounce', silkDrop: 'Silk drop', venomSting: 'Venom sting', boilingSpray: 'Boiling spray', flight: 'Flight', stingDive: 'Sting dive', stealth: 'Stealth', pierce: 'Piercing strike' };
 // where each box sits in the tree (px)
-const TREE_POS = { workerAnt: [264, 0], soldierAnt: [84, 180], ladybug: [264, 180], jumpingSpider: [444, 180], bulletAnt: [0, 360], bombardier: [176, 360], honeybee: [352, 360], assassinBug: [528, 360], stagBeetle: [84, 540], mantis: [264, 540], hornet: [444, 540], tarantula: [84, 720], scorpion: [264, 720], giantCentipede: [444, 720], bullfrog: [84, 900], greenLizard: [264, 900], mole: [444, 900] };
+const TREE_POS = { workerAnt: [264, 0], soldierAnt: [84, 180], ladybug: [264, 180], jumpingSpider: [444, 180], bulletAnt: [0, 360], bombardier: [176, 360], honeybee: [352, 360], assassinBug: [528, 360], stagBeetle: [84, 540], mantis: [264, 540], hornet: [444, 540], tarantula: [84, 720], scorpion: [264, 720], giantCentipede: [444, 720], bullfrog: [84, 900], greenLizard: [264, 900], mole: [444, 900], hedgehog: [84, 1080], grassSnake: [264, 1080], brownRat: [444, 1080], stoat: [84, 1260], blackbird: [264, 1260], fox: [444, 1260] };
 const foundSet = () => new Set(['workerAnt', ...store.get('found', [])]);
 // call this when the player morphs into something new
 function discover(id) { const f = foundSet(); f.add(id); store.set('found', [...f]); }
@@ -2062,7 +2068,7 @@ function buildTree() {
     const [x1, y1] = TREE_POS[id], [x2, y2] = TREE_POS[to], lit = found.has(id) && found.has(to);
     lines += `<path d="M${x1 + 56} ${y1 + 128} C ${x1 + 56} ${y1 + 164}, ${x2 + 56} ${y2 - 36}, ${x2 + 56} ${y2}" fill="none" stroke="${lit ? '#d9e77a' : 'rgba(225,220,170,.28)'}" stroke-width="${lit ? 3 : 2}"/>`;
   }
-  box.innerHTML = `<svg width="640" height="1040">${lines}</svg>`;
+  box.innerHTML = `<svg width="640" height="1440">${lines}</svg>`;
   info.textContent = 'Pick a creature to see it';
   for (const id in TREE_POS) {
     const been = found.has(id), b = document.createElement('button');
@@ -3401,7 +3407,11 @@ function hurtPlayer(dmg, from) {
   if (P.safe > 0 && dmg < 9000) { note('DODGED'); return; }
   from.landed = true;
   dmg *= from.power || 1;
-  if (P.shield > 0) { dmg *= 0.12; note('Your shell takes it'); sfx('armour'); }
+  if (P.shield > 0) {
+    dmg *= 0.12; note(P.sp.thorny ? 'Your spines take it' : 'Your shell takes it'); sfx('armour');
+    // curled up, the hedgehog's spines hurt whatever struck it
+    if (P.sp.thorny && from.hp !== undefined && !from.dead && LIFE.list.includes(from)) hurtBeast(from, P.sp.damage * 1.2, 'player');
+  }
   dmg *= 1 - 0.25 * mut('plates');
   LIFE.hp -= dmg; LIFE.sinceHit = 0; P.stealth = 0;
   const at = V3().copy(P.pos).addScaledVector(P.up, 0.35);
@@ -6588,6 +6598,13 @@ Object.assign(SPECIES.giantCentipede, { body: 'giantcentipede', r: 3.8, climbs: 
 Object.assign(SPECIES.bullfrog,    { body: 'bullfrog',    r: 1.3, climbs: false, fly: 0, special: 'tongue', traits: 'Huge leaps, at home in water, tongue grab', abilities: ['tongue', 'swim'] });
 Object.assign(SPECIES.greenLizard, { body: 'greenlizard', r: 1.5, climbs: true,  fly: 0, special: 'burst',  traits: 'Climbs. Bolts, leaving its tail behind',    abilities: ['climb', 'burst'] });
 Object.assign(SPECIES.mole,        { body: 'mole',        r: 1.4, climbs: false, fly: 0, special: 'burrow', traits: 'Digs under and bursts up beneath its prey',  abilities: ['burrow'] });
+Object.assign(SPECIES.hedgehog,   { body: 'hedgehog',   r: 1.6, climbs: false, fly: 0,  special: 'shield',  specialName: 'Curl Up', thorny: true, traits: 'Curls into a ball: spines hurt whatever bites you', abilities: ['spines'] });
+Object.assign(SPECIES.grassSnake, { body: 'grasssnake', r: 0.9, climbs: false, fly: 0,  special: 'pincer',  specialName: 'Coil',    traits: 'Long and fast, swims. Coils round its prey and holds it', abilities: ['constrict', 'swim'] });
+Object.assign(SPECIES.brownRat,   { body: 'rat',        r: 1.4, climbs: true,  fly: 0,  special: 'crush',   specialName: 'Gnaw',    traits: 'Climbs. Gnaws through prey and pins it', abilities: ['climb', 'gnaw'] });
+Object.assign(SPECIES.stoat,      { body: 'stoat',      r: 1.3, climbs: true,  fly: 0,  special: 'stealth', specialName: 'Stalk',   traits: 'Climbs. Vanishes, then strikes three times as hard', abilities: ['climb', 'stalk'] });
+Object.assign(SPECIES.blackbird,  { body: 'blackbird',  r: 1.0, climbs: false, fly: 18, special: 'dive',    specialName: 'Swoop',   traits: 'Flies far and fast, swoops down on its prey', abilities: ['flight', 'swoop'] });
+Object.assign(SPECIES.fox,        { body: 'fox',        r: 4,   climbs: false, fly: 0,  special: 'pounce',  traits: 'The great hunter of the woods. Leaps onto its prey', abilities: ['pounce'] });
+Object.assign(ABILITY_NAMES, { spines: 'Spiny coat', constrict: 'Constricting coil', gnaw: 'Gnawing jaws', stalk: 'Stalking', swoop: 'Swoop' });
 Object.assign(ABILITY_NAMES, { tongue: 'Tongue grab', swim: 'Swimming', burst: 'Tail drop and bolt', burrow: 'Burrowing' });
 Object.assign(ABILITY_NAMES, { climb: 'Climbing', toss: 'Antler toss', grab: 'Grabbing strike', pincer: 'Pincer hold', venomBite: 'Venom bite' });
 
@@ -6608,7 +6625,7 @@ const SPECIALS = {
   burrow:  { name: 'Burrow',        cd: 10 },
 };
 // each morph asks for far more food than the one before
-const MORPH_GOALS = { 1: 150, 2: 400, 3: 850, 4: 2000, 5: 4200 };   // from each stage to the next
+const MORPH_GOALS = { 1: 150, 2: 400, 3: 850, 4: 2000, 5: 4200, 6: 6500, 7: 11000 };   // from each stage to the next
 const morphGoal = () => MORPH_GOALS[P.sp.tier] || 4200;
 const canMorph = () => P.sp.morphsTo.length > 0;
 const extraSize = () => P.r - 0.5;
@@ -6708,7 +6725,7 @@ function buildMorphChoices() {
     add('span', `health ${sp.hp}  -  damage ${sp.damage}  -  speed ${sp.speed}`);
     add('span', 'Abilities: ' + sp.abilities.map(x => ABILITY_NAMES[x]).join(', '));
     add('em', sp.traits);
-    add('i', sp.special ? 'Special: ' + SPECIALS[sp.special].name : 'No special attack');
+    add('i', sp.special ? 'Special: ' + (sp.specialName || SPECIALS[sp.special].name) : 'No special attack');
     // every morph brings a mutation: its cards follow straight on
     card.onclick = () => { if (!LIFE.ready) return; morphInto(id); oweMutation(); if (LIFE.picks) showView('mutate'); else play(); };
     box.appendChild(card);
@@ -6914,7 +6931,7 @@ function updateAbilityHUD() {
   const el = document.getElementById('ability'), sp = P.sp, s = SPECIALS[sp.special];
   const fingerPlay = touch.on && !pad.active;   // the buttons say it themselves
   const key = pad.active ? 'TRIANGLE' : fingerPlay ? 'SPECIAL' : 'Q';
-  const text = (s ? `${key}: ${s.name.toUpperCase()}` : 'CLIMBER') + (P.flying ? (fingerPlay ? '' : ` - ${pad.active ? 'CIRCLE' : 'C'}: STOP FLYING`) : sp.fly ? ' - JUMP TWICE TO FLY' : '') + (LIFE.ready && !fingerPlay ? ` - ${pad.active ? 'D-PAD UP' : 'M'}: MORPH` : '');
+  const text = (s ? `${key}: ${(sp.specialName || s.name).toUpperCase()}` : 'CLIMBER') + (P.flying ? (fingerPlay ? '' : ` - ${pad.active ? 'CIRCLE' : 'C'}: STOP FLYING`) : sp.fly ? ' - JUMP TWICE TO FLY' : '') + (LIFE.ready && !fingerPlay ? ` - ${pad.active ? 'D-PAD UP' : 'M'}: MORPH` : '');
   if (text !== abilityShown) { abilityShown = text; el.querySelector('span').textContent = text; }
   el.querySelector('.cd').style.display = s ? 'block' : 'none';
   el.querySelector('.cd i').style.width = (s ? (1 - P.cd / cooldownOf(sp.special)) * 100 : 0).toFixed(0) + '%';
@@ -6929,6 +6946,7 @@ const STAT_NAMES = { hp: 'Health', damage: 'Damage', stamina: 'Stamina' };
 const UPGRADE_PRICES = {   // by tier, per stat
   1: [3, 6, 11, 17, 24], 2: [7, 14, 25, 39, 56], 3: [15, 30, 53, 83, 120],
   4: [35, 70, 120, 190, 275], 5: [80, 160, 275, 430, 640], 6: [180, 360, 620, 990, 1440],
+  7: [400, 800, 1400, 2200, 3200], 8: [900, 1800, 3100, 4900, 7100],
 };
 const RECHARGE_PRICES = [500, 1000, 2000, 4000, 8000];
 const MAX_LEVEL = 3, MAX_POINTS = 10, LEVEL_STEP = 0.1, RECHARGE_STEP = 0.08, POINT_STEP = 0.05;
@@ -7928,6 +7946,7 @@ const HUNTS = {
     { id: 'f_mice', icon: 'catch', name: 'Mouse catcher', text: 'Catch 8 wood mice', goal: 8, coins: 80, on: 'kill', test: kills('woodmouse') },
     { id: 'f_stoat', icon: 'elite', name: 'Stoat trouble', text: 'Defeat a stoat', goal: 1, coins: 200, on: 'kill', test: kills('stoat') },
     { id: 'f_fox', icon: 'giant', name: 'Fox watch', text: 'Live through a fox visit', goal: 1, coins: 250, on: 'foxLeft' },
+    { id: 'f_top', icon: 'morph', name: 'Top of the woods', text: 'Reach your 8th morph', goal: 1, coins: 400, state: () => P.sp.tier >= 8 },
     { id: 'f_old', icon: 'forest', name: 'The old ground', text: 'Walk to the middle of the world you left', goal: 1, coins: 80, state: () => inForest(P.pos) && Math.hypot(P.pos.x - FOREST.x, P.pos.z) < 12 },
   ],
 };
