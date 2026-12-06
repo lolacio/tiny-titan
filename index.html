@@ -2653,7 +2653,7 @@ function partPos(c, pt, out) {
 }
 // tear a leg off: it flies, and the creature limps from then on
 function severLeg(c, i) {
-  if (c.lost[i]) return false;
+  if (c.lost[i] || BEASTS[c.kind].legless) return false;
   const K = BEASTS[c.kind].scale || 1;
   if (BEASTS[c.kind].chain) {
     const s = c.segs[i >> 1], side = i & 1 ? -1 : 1;
@@ -2765,9 +2765,10 @@ function initHerd() {
   defineNewLimbs();
   defineStrongLimbs();
   defineForestLimbs();
+  defineWildLimbs();
   defineBossLimbs();
   initTraps();
-  const bodies = Object.assign(beastBodies(), hunterBodies(), newBodies(), worldBodies(), strongBodies(), forestBodies());
+  const bodies = Object.assign(beastBodies(), hunterBodies(), newBodies(), worldBodies(), strongBodies(), forestBodies(), wildBodies());
   for (const key in bodies) {
     const shiny = key === 'beetle' || key === 'earwig' || key === 'wasp' || key.startsWith('ladybug') || key === 'bombardier' || key === 'bulletant' || key === 'stagbeetle' || key === 'scorpion' || key === 'wildhornet' || key.startsWith('centi') || key === 'snailShell';
     const wing = key === 'wing';
@@ -2814,7 +2815,7 @@ const _cx = V3(), _basis = new THREE.Matrix4(), _body = new THREE.Matrix4(), _cq
 // place one creature's body and legs. detail: feet are planted on the real surface only when close
 function drawBeast(c, dt, time, detail) {
   if (BEASTS[c.kind].chain) { drawCentipede(c, time, dt); return; }
-  const curled = c.curl > 0, shape = BEASTS[c.kind].mesh || (curled && c.kind === 'woodlouse' ? 'woodlouseBall'
+  const curled = c.curl > 0, shape = BEASTS[c.kind].mesh || (curled && c.kind === 'woodlouse' ? 'woodlouseBall' : curled && BEASTS[c.kind].ball ? BEASTS[c.kind].ball
     : c.kind === 'ladybug' && (c.open > 0 || c.fly) ? 'ladybugOpen' : c.kind), key = c.own ? ownKey(shape) : shape, mesh = herd.meshes[key];
   const n = herd.counts[key];
   if (n >= mesh.instanceMatrix.count) return;
@@ -2884,6 +2885,7 @@ function drawBeast(c, dt, time, detail) {
   if (c.kind === 'spider' && c.anchor && !c.dead && (c.state === 'perch' || c.state === 'drop' || c.state === 'climb'))
     drawSeg(c.anchor, _f1.copy(c.pos).addScaledVector(c.up, 1.9), 0.035, SILK);
   if (c.kind === 'honeybee' || c.kind === 'wasp' || c.kind === 'wildhornet' || c.kind === 'ladybug') drawWings(c, bm, time);
+  if (def.birdWings && c.air && !c.dead) drawBirdWings(c, bm, time);
   if (curled || c.clamp > 0) return;
   if (c.leap && c.kind === 'jumper') drawSeg(c.leap.from, c.pos, 0.03, SILK);
   for (const w of c.wounds) drawWound(_r.copy(w.p).applyMatrix4(bm), w.s, ICHOR[c.kind]);
@@ -3362,7 +3364,7 @@ function sendHunters(tier) {
   return !!first;
 }
 function spawnEncounter() {
-  if (inForest(P.pos)) return true;
+  if (inForest(P.pos)) return forestEncounter();
   const roll = Math.random(), tier = P.sp.tier;
   if (tier <= 3 && !LIFE.forceElite && homeDist(P.pos) > 70 && P.grounded && Math.random() < (tier === 1 ? 0.55 : 0.3)) {
     const kinds = ['silk', 'pit', 'beetle', 'silk', 'pit'];
@@ -3437,7 +3439,14 @@ function hurtBeast(c, dmg, by, hit) {
     return;
   }
   if (def.boss && by !== 'player') dmg = Math.min(dmg * 0.1, c.hp - 1);
-  if (c.curl > 0 && !c.cracked) { sfx('shell', c.pos); if (by === 'player') note(kind === 'snail' ? 'Hiding in its shell' : 'Curled up tight'); return; }
+  if (c.curl > 0 && !c.cracked) {
+    sfx('shell', c.pos);
+    if (by === 'player') {
+      note(kind === 'snail' ? 'Hiding in its shell' : 'Curled up tight');
+      if (def.thorns) { hurtPlayer(def.dmg, c); note(def.thorns); }
+    }
+    return;
+  }
   if (kind === 'antlion') c.sinceHurt = 2.5;
   if (by === 'player') dmg *= mutDamage(c) * (pt.weak && P.sp.perks && P.sp.perks.damage ? 1.25 : 1);
   const through = by === 'player' && pierces();   // a crushing blow ignores armour
@@ -3454,7 +3463,7 @@ function hurtBeast(c, dmg, by, hit) {
     if (hard) tip('weak');
     else if (++LIFE.bites === 6) tip('heavy');
   }
-  if (pt.hairs && by === 'player') { hurtPlayer(def.dmg, c); note('Its hairs sting you'); }
+  if (pt.hairs && by === 'player') { hurtPlayer(def.dmg, c); note(def.thorns || 'Its hairs sting you'); }
   if (hard) { sfx('armour', at); spray(at, 0x3a3a30, 3, 4); }
   else {
     spray(at, ICHOR[kind], Math.min(40, 4 + real * (pt.weak ? 1.6 : 1) | 0), pt.weak ? 9 : 6);
@@ -3498,6 +3507,7 @@ function hurtBeast(c, dmg, by, hit) {
   }
   if (kind === 'ladybug' || kind === 'honeybee' || kind === 'cricket') provoke(c, by);
   else if (kind === 'woodlouse') c.curl = 2.2;
+  else if (kind === 'hedgehog') { if (Math.random() < 0.6) c.curl = 2.6; }
   else if (kind === 'snail') c.curl = 3.5;
   else if (kind === 'antlion') return;
   else if (def.team === 'enemy' || def.team === 'ally') { if (by === 'player' || c.foe !== 'player') { c.foe = by; c.state = 'hunt'; c.t = 10; } }
@@ -3783,7 +3793,7 @@ function think(c, dt) {
   if (c.free) { flyClear(c, dt); return; }
   if (def.boss) { thinkBoss(c, dt); return; }
   if (c.dazed > 0) { c.dazed -= dt; c.vel = 0; c.wind = 0; c.dart = null; return; }
-  if (thinkNewcomer(c, dt) || thinkHunter(c, dt)) return;
+  if (thinkNewcomer(c, dt) || thinkHunter(c, dt) || thinkWild(c, dt)) return;
   c.vel = 0;
   if (c.curl > 0) { c.curl -= dt; return; }
 
@@ -3799,7 +3809,7 @@ function think(c, dt) {
 
   if (def.team === 'prey' || def.team === 'neutral') {
     // in the Forest they know what you are
-    if (def.tiny && c.state !== 'flee' && LIFE.dead <= 0 && P.stealth <= 0 && c.pos.distanceTo(P.pos) < def.sense) { c.state = 'flee'; c.t = 2; c.foe = 'player'; }
+    if ((def.tiny || def.skittish) && c.state !== 'flee' && LIFE.dead <= 0 && P.stealth <= 0 && c.pos.distanceTo(P.pos) < def.sense) { c.state = 'flee'; c.t = 2; c.foe = 'player'; }
     const hunter = nearest(c, def.sense, o => BEASTS[o.kind].team === 'enemy');
     const you = c.pos.distanceTo(P.pos) < def.sense && (P.speed > 3 || c.pos.distanceTo(P.pos) < 1.4);
     if (c.kind === 'woodlouse') { if (hunter) c.curl = 2.5; else wander(c, dt, def, def.speed); return; }
@@ -3927,7 +3937,7 @@ function updateLife(dt) {
 
   // trouble finds you if nothing has for a while, sooner as the danger rises
   if (!LIFE.frozen && !LIFE.boss && LIFE.dead <= 0 && homeDist(P.pos) > 38) {
-    if (!inForest(P.pos)) addHeat(dt * 0.45);
+    addHeat(dt * 0.45);
     LIFE.eventT -= dt;
     if (LIFE.eventT <= 0) {
       // something far smaller than you worrying at your ankles does not count
@@ -4081,7 +4091,7 @@ function updateLifeHUD(dt, marked) {
   LIFE.noteT -= dt;
   setStyle('nt', $('hitnote'), 'opacity', LIFE.noteT > 0 ? '1' : '0');
   if (hudCache.note !== LIFE.note) { hudCache.note = LIFE.note; $('hitnote').textContent = LIFE.note; }
-  const heat = heatLevel(), pips = inForest(P.pos) ? '' : 'DANGER ' + '\u25cf'.repeat(heat) + '\u25cb'.repeat(5 - heat);
+  const heat = heatLevel(), pips = 'DANGER ' + '\u25cf'.repeat(heat) + '\u25cb'.repeat(5 - heat);
   if (hudCache.heat !== pips) { hudCache.heat = pips; $('heat').textContent = pips; }
   const charging = P.charge > CHARGE_SHOW, full = P.charge >= chargeFull();
   setStyle('ch', $('charge'), 'display', charging ? 'block' : 'none');
@@ -4453,8 +4463,8 @@ const centiM = new THREE.Matrix4();
 function drawCentipede(c, time, dt = 0) {
   centiFollow(c);
   const def = BEASTS[c.kind], K = def.scale || 1, ichor = ICHOR[c.kind];
-  const tint = _gc.setRGB(1, 1, 1);
-  if (def.scale) tint.setRGB(0.72, 0.58, 0.55);   // the giant is a darker beast
+  const tint = _gc.setRGB(1, 1, 1), headKey = def.headMesh || 'centiHead', segKey = def.segMesh || 'centiSeg';
+  if (def.scale && !def.headMesh) tint.setRGB(0.72, 0.58, 0.55);   // the giant is a darker beast
   if (c.hurt > 0) tint.setRGB(3, 1.1, 1); else if (c.dead) tint.setRGB(0.55, 0.5, 0.45);
   const L = LIMBS.centipede, moving = c.vel > 0.2;
   const rear = c.wind > 0 ? 1 - c.wind / def.wind : 0;
@@ -4465,10 +4475,16 @@ function drawCentipede(c, time, dt = 0) {
   if (c.dead) c.dieT = Math.min(1, (c.dieT || 0) + dt * 1.4);
   const over = (i) => smooth(0, 1, clamp((c.dieT || 0) * 1.9 - i * 0.07, 0, 1));
   if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.3 * over(0), 0)).multiply(_sm.makeRotationZ(Math.PI * over(0)));
-  pushHerd(c.own ? ownKey('centiHead') : 'centiHead', centiM, tint);
+  // a snake ripples sideways as it goes
+  if (def.legless && !c.dead) for (let i = 0; i < c.nseg; i++) {
+    const s = c.segs[i];
+    _sx.crossVectors(s.up, s.fwd).normalize();
+    s.pos.addScaledVector(_sx, Math.sin(time * 7 - i * 0.9) * 0.28 * K * Math.min(1, c.vel * 0.15 + 0.1));
+  }
+  pushHerd(c.own ? ownKey(headKey) : headKey, centiM, tint);
   for (const w of c.wounds) if (w.seg === undefined) drawWound(_sv.copy(w.p).applyMatrix4(centiM), w.s, ichor);
-  const a = L.feelers;
-  for (const s of [-1, 1]) {
+  const a = def.legless ? null : L.feelers;
+  if (a) for (const s of [-1, 1]) {
     if (c.noFeeler === s) continue;
     const wave = c.dead ? 0 : Math.sin(time * 4 + s + c.id) * 0.25;
     _sh.copy(a.a); _sh.x *= s; _sh.applyMatrix4(centiM);
@@ -4478,10 +4494,11 @@ function drawCentipede(c, time, dt = 0) {
   }
   for (let i = 0; i < c.nseg; i++) {
     const s = c.segs[i];
-    frameMatrix(s.pos, s.up, s.fwd, centiM, K);
+    frameMatrix(s.pos, s.up, s.fwd, centiM, K * (def.taper ? 1 - def.taper * i / SEGS : 1));
     if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.2 * over(i + 1), 0)).multiply(_sm.makeRotationZ((Math.PI + Math.sin(i) * 0.25) * over(i + 1)));
-    pushHerd(c.own ? ownKey('centiSeg') : 'centiSeg', centiM, tint);
+    pushHerd(c.own ? ownKey(segKey) : segKey, centiM, tint);
     for (const w of c.wounds) if (w.seg === i) drawWound(_sv.copy(w.p).applyMatrix4(centiM), w.s, ichor);
+    if (def.legless) continue;
     const last = i === c.nseg - 1;
     for (const side of [1, -1]) {
       const li = i * 2 + (side > 0 ? 0 : 1);
@@ -5489,6 +5506,8 @@ const INDEX_LIST = [
   ['wildhornet', 'Wild Hornet', '4 cm'], ['wildmantis', 'Wild Mantis', '7.5 cm'], ['stagbeetle', 'Wild Stag Beetle', '6 cm'],
   ['tarantula', 'Tarantula', '10 cm'], ['giantcentipede', 'Giant Centipede', '14 cm'], ['scorpion', 'Scorpion', '12 cm'], ['shrew', 'Common Shrew', '7 cm'],
   ['bullfrog', 'Bullfrog', '15 cm'], ['greenlizard', 'Green Lizard', '30 cm'], ['mole', 'Mole', '14 cm'],
+  ['woodmouse', 'Wood Mouse', '9 cm'], ['toad', 'Common Toad', '9 cm'], ['hedgehog', 'Hedgehog', '23 cm'], ['grasssnake', 'Grass Snake', '80 cm'],
+  ['rat', 'Brown Rat', '22 cm'], ['blackbird', 'Blackbird', '25 cm'], ['stoat', 'Stoat', '30 cm'], ['fox', 'Fox', '70 cm'],
   ['boss_mandible', 'Old Mandible', '2.2 cm'], ['boss_weaver', 'The Weaver Queen', '2.4 cm'], ['boss_ironback', 'Ironback', '5 cm'], ['boss_tyrant', 'The Log Tyrant', '12 cm'],
 ];
 
@@ -5600,7 +5619,7 @@ function shootModel(studio, group, weak, hidden) {
 }
 
 // the creatures of each area. The Forest's are the great ones of home, now small, and the three giants
-const FOREST_KINDS = ['bullfrog', 'greenlizard', 'mole'];
+const FOREST_KINDS = ['bullfrog', 'greenlizard', 'mole', 'woodmouse', 'toad', 'hedgehog', 'grasssnake', 'rat', 'blackbird', 'stoat', 'fox'];
 const forestSeen = () => store.get('seenForest', false) || ['bullfrog', 'greenLizard', 'mole'].some(id => foundSet().has(id));
 const sizeOf = (length) => parseFloat(length) * (length.endsWith('mm') ? 0.1 : 1);
 function indexAreas() {
@@ -7637,8 +7656,8 @@ function shrinkKind(kind, count) {
   ICHOR[id] = ICHOR[kind];
   FOREST_PREY[id] = count;
 }
-shrinkKind('wildmantis', 3); shrinkKind('stagbeetle', 3); shrinkKind('tarantula', 2);
-shrinkKind('scorpion', 2); shrinkKind('giantcentipede', 2); shrinkKind('shrew', 2);
+shrinkKind('wildmantis', 2); shrinkKind('stagbeetle', 2); shrinkKind('tarantula', 1);
+shrinkKind('scorpion', 1); shrinkKind('giantcentipede', 1); shrinkKind('shrew', 1);
 
 function defineForestLimbs() {
   LIMBS.bullfrog = legSet([[0.72, 0.8, 0.75, 1.15, 1.5], [0.85, 0.85, -0.85, 1.75, -0.45]], 0.85, 0.24, 0x3e5414, { high: true });
@@ -7648,8 +7667,9 @@ function defineForestLimbs() {
 }
 
 function populateForest() {
-  for (const kind in FOREST_PREY) {
-    if (countOf(kind) >= FOREST_PREY[kind]) continue;
+  const lives = Object.assign({}, FOREST_PREY, FOREST_WILD);
+  for (const kind in lives) {
+    if (countOf(kind) >= lives[kind]) continue;
     const h = hiddenSpot(12, 55, true);
     if (!h) continue;
     if (BEASTS[kind].chain) newCentipede(h.point.x, h.point.z, false, kind);
@@ -7905,6 +7925,9 @@ const HUNTS = {
     { id: 'f_crumbs', icon: 'crumb', name: 'Berry gatherer', text: 'Eat 20 berries in the Forest', goal: 20, coins: 60, on: 'crumb' },
     { id: 'f_each', icon: 'weak', name: 'Full menu', text: 'Catch each of the six kinds of small creature', goal: 6, coins: 150, on: 'kill', test: (e) => BEASTS[e.c.kind].tiny, each: true },
     { id: 'f_night', icon: 'night', name: 'Night walker', text: 'Spend 90 seconds in the dark in the Forest', goal: 90, coins: 100, on: 'night' },
+    { id: 'f_mice', icon: 'catch', name: 'Mouse catcher', text: 'Catch 8 wood mice', goal: 8, coins: 80, on: 'kill', test: kills('woodmouse') },
+    { id: 'f_stoat', icon: 'elite', name: 'Stoat trouble', text: 'Defeat a stoat', goal: 1, coins: 200, on: 'kill', test: kills('stoat') },
+    { id: 'f_fox', icon: 'giant', name: 'Fox watch', text: 'Live through a fox visit', goal: 1, coins: 250, on: 'foxLeft' },
     { id: 'f_old', icon: 'forest', name: 'The old ground', text: 'Walk to the middle of the world you left', goal: 1, coins: 80, state: () => inForest(P.pos) && Math.hypot(P.pos.x - FOREST.x, P.pos.z) < 12 },
   ],
 };
@@ -8363,7 +8386,7 @@ function ownKey(base) {
   if (!herd.meshes[key]) {
     const from = herd.meshes[base], mat = from.material.clone();
     lookPatch(mat);
-    const m = new THREE.InstancedMesh(from.geometry, mat, base === 'centiSeg' ? SEGS : 1);
+    const m = new THREE.InstancedMesh(from.geometry, mat, base === 'centiSeg' || base === 'snakeSeg' ? SEGS : 1);
     m.setColorAt(0, new THREE.Color(1, 1, 1));
     m.castShadow = from.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
     scene.add(m);
@@ -8848,6 +8871,319 @@ function updateWoods(focus) {
     m.position.set(focus.x, m.scale.y / 2 - 14, focus.z);
     m.material.color.setScalar(dim);
   });
+}
+
+// ---- 099n_wildlife.js
+// ============================================================ THE FOREST'S OWN CREATURES
+// Wood mouse, toad, hedgehog, grass snake, brown rat, blackbird, stoat and fox. Every size is in Forest units
+// (1 unit = 4 cm). Each one is also the body you wear when you morph into it (see 099f_morph).
+Object.assign(BEASTS, {
+  woodmouse:  { name: 'Wood Mouse',  team: 'prey',    hp: 520,  speed: 10, dmg: 0,   reach: 0,   wind: 0,    sense: 14, food: 420,  r: 0.8, h: 0.7, climbs: true,  cap: 5, unit: 8, wild: true, skittish: true, wade: 0.6 },
+  toad:       { name: 'Common Toad', team: 'neutral', hp: 950,  speed: 4,  dmg: 110, reach: 0,   wind: 0,    sense: 8,  food: 520,  r: 1.1, h: 0.9, climbs: false, cap: 3, unit: 8, wild: true, gait: 'hop', thorns: 'Its skin burns your mouth', wade: 1.2 },
+  hedgehog:   { name: 'Hedgehog',    team: 'neutral', hp: 2000, speed: 6,  dmg: 200, reach: 0,   wind: 0,    sense: 14, food: 1100, r: 1.6, h: 1.3, climbs: false, cap: 2, unit: 8, wild: true, ball: 'hedgehogBall', thorns: 'Its spines stab you', wade: 1.2 },
+  grasssnake: { name: 'Grass Snake', team: 'enemy',   hp: 3400, speed: 13, dmg: 380, reach: 5.5, wind: 0.5,  sense: 30, food: 1500, r: 0.9, h: 0.6, climbs: false, cap: 2, unit: 8, wild: true, chain: true, legless: true, scale: 2.8, long: 22, headMesh: 'snakeHead', segMesh: 'snakeSeg', taper: 0.4, wade: 99 },
+  rat:        { name: 'Brown Rat',   team: 'enemy',   hp: 3000, speed: 14, dmg: 320, reach: 3.6, wind: 0.4,  sense: 28, food: 1300, r: 1.4, h: 1.2, climbs: true,  cap: 6, unit: 8, wild: true, big: true, wade: 1.5 },
+  blackbird:  { name: 'Blackbird',   team: 'prey',    hp: 1500, speed: 9,  dmg: 0,   reach: 0,   wind: 0,    sense: 22, food: 900,  r: 1.0, h: 2.6, climbs: false, cap: 3, unit: 8, wild: true, birdWings: true, wade: 1.5 },
+  stoat:      { name: 'Stoat',       team: 'enemy',   hp: 6000, speed: 19, dmg: 520, reach: 4.2, wind: 0.4,  sense: 40, food: 2600, r: 1.3, h: 1.1, climbs: true,  cap: 2, unit: 8, wild: true, big: true, wade: 1.5 },
+  fox:        { name: 'Fox',         team: 'enemy',   hp: 16000, speed: 20, dmg: 1000, reach: 9, wind: 0.55, sense: 60, food: 6000, r: 4,   h: 6,   climbs: false, cap: 1, unit: 8, wild: true, big: true, wade: 4 },
+});
+Object.assign(SIZE_CLASS, { woodmouse: 6, toad: 6, hedgehog: 7, grasssnake: 7, rat: 7, blackbird: 7, stoat: 8, fox: 9 });
+Object.assign(ICHOR, { woodmouse: 0x8a0c08, toad: 0x6a7a2c, hedgehog: 0x8a0c08, grasssnake: 0x8a0c08, rat: 0x8a0c08, blackbird: 0x8a0c08, stoat: 0x8a0c08, fox: 0x8a0c08 });
+Object.assign(HERD_CAP, { hedgehogBall: 4, birdWing: 24, snakeHead: 4, snakeSeg: 4 * SEGS });
+
+// ---------- bodies
+const furOf = (a, b, belly, f = 8) => (u, v, w, c) => { skin(a, b, f, 0.9)(u, v, w, c); if (v < -0.3) c.set(belly); return c; };
+const solid = (color) => (u, v, w, c) => c.set(color);
+const eyeOf = (iris, pupilOnTop) => (u, v, w, c) => c.set(w > 0.5 && Math.abs(v) < 0.45 ? 0x040302 : iris);
+const earOf = (outer, inner) => (u, v, w, c) => c.set(w > 0.3 ? inner : outer);
+
+function woodmouseGeo() {
+  const fur = furOf(0x93704a, 0x5a4026, 0xe8dcc0);
+  const parts = [
+    shaped(0, 0.52, -0.3, 0.44, 0.4, 0.72, fur, 30), shaped(0, 0.58, 0.5, 0.3, 0.28, 0.42, fur, 26),
+    shaped(0, 0.5, 0.92, 0.1, 0.09, 0.14, solid(0xd89090), 10),
+    curvedSpike([[0, 0.46, -0.9], [0, 0.3, -1.6], [0, 0.2, -2.3], [0, 0.3, -2.9]], 0.07, 0xc8a090, 16),
+    ...bristles(0, 0.52, -0.3, 0.44, 0.4, 0.72, 70, 0.1, 0x8a6a44, 301),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(shaped(s * 0.22, 0.9, 0.38, 0.17, 0.2, 0.045, earOf(0x6a4a30, 0xd8a098), 14));
+    parts.push(shaped(s * 0.2, 0.7, 0.68, 0.075, 0.075, 0.075, black3, 10));
+    parts.push(curvedSpike([[s * 0.1, 0.52, 0.95], [s * 0.45, 0.58, 1.1], [s * 0.7, 0.56, 1.0]], 0.012, 0xd8d0c0, 6));
+  }
+  return mergeKit(parts);
+}
+function toadGeo() {
+  const hide = (u, v, w, c) => {
+    c.set(0x7a6630).lerp(_gc.set(0x3a2c12), clamp(noise3(u * 7, v * 7, w * 7) * 1.3 + 0.35, 0, 1));
+    if (v < -0.3) c.set(0xd8c890);
+    return c;
+  };
+  const parts = [
+    shaped(0, 0.75, -0.2, 1.0, 0.72, 1.15, hide, 40), shaped(0, 0.82, 0.8, 0.82, 0.5, 0.55, hide, 32),
+    shaped(0, 0.62, 1.2, 0.56, 0.07, 0.2, solid(0x3a2a14), 12),
+    ...bristles(0, 0.75, -0.2, 1.0, 0.72, 1.15, 120, 0.12, 0x4a3a18, 311),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(shaped(s * 0.5, 1.2, 0.95, 0.22, 0.22, 0.22, eyeOf(0xd09a18), 16));
+    parts.push(shaped(s * 0.55, 1.0, 0.3, 0.24, 0.2, 0.46, solid(0xa88a50), 16));
+    parts.push(shaped(s * 0.82, 0.55, -0.7, 0.38, 0.38, 0.72, hide, 20));
+  }
+  return mergeKit(parts);
+}
+function hedgehogGeo() {
+  const face = furOf(0xb89a78, 0x7a6048, 0xd8c8a8);
+  const parts = [
+    shaped(0, 1.25, -0.4, 1.1, 1.0, 1.85, skin(0x4a3a2a, 0x241a10, 6, 0.8), 36),
+    shaped(0, 0.55, -0.1, 0.85, 0.45, 1.5, face, 28), shaped(0, 1.0, 1.8, 0.55, 0.52, 0.85, face, 30),
+    curvedSpike([[0, 0.92, 2.3], [0, 0.78, 2.8], [0, 0.7, 3.2]], 0.34, 0xb8967a, 12),
+    shaped(0, 0.68, 3.2, 0.14, 0.12, 0.12, black3, 10),
+    ...bristles(0, 1.25, -0.4, 1.1, 1.0, 1.85, 260, 1.0, 0x5a4630, 321),
+    ...bristles(0, 1.25, -0.4, 1.1, 1.0, 1.85, 150, 1.0, 0xc8b490, 322),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(shaped(s * 0.3, 1.15, 2.15, 0.08, 0.08, 0.08, black3, 10));
+    parts.push(shaped(s * 0.42, 1.3, 1.6, 0.16, 0.16, 0.05, solid(0xa88a68), 12));
+  }
+  return mergeKit(parts);
+}
+// curled into a ball, spines out in every direction
+function hedgehogBallGeo() {
+  const parts = [shaped(0, 1.45, 0, 1.55, 1.45, 1.7, skin(0x4a3a2a, 0x241a10, 6, 0.8), 30)], r = mulberry(323);
+  for (let i = 0; i < 420; i++) {
+    const d = V3(r() * 2 - 1, r() * 1.6 - 0.35, r() * 2 - 1).normalize(), col = r() < 0.45 ? 0xc8b490 : 0x5a4630;
+    const p = V3(d.x * 1.5, 1.45 + d.y * 1.4, d.z * 1.65);
+    parts.push(tubeGeo(new THREE.LineCurve3(p, p.clone().addScaledVector(d, 0.9 + r() * 0.4)), 1, 3, (t) => 0.075 * (1 - t * 0.9), 1, (t, c) => c.set(col)));
+  }
+  return mergeKit(parts);
+}
+// a grass snake is a chain like the centipede: a head and twelve body pieces that follow its path
+function snakeHeadGeo() {
+  const scale = (u, v, w, c) => {
+    c.set(0x5a7020).lerp(_gc.set(0x2c3a10), clamp(noise3(u * 8, v * 8, w * 8) * 1.2 + 0.3, 0, 1));
+    if (v < -0.35) c.set(0xe8e0a8);
+    return c;
+  };
+  const parts = [
+    shaped(0, 0.15, 0.3, 0.19, 0.12, 0.36, scale, 28),
+    shaped(0, 0.16, -0.02, 0.19, 0.15, 0.14, solid(0xe8c820), 16), shaped(0, 0.16, -0.16, 0.185, 0.15, 0.1, solid(0x0a0a06), 16),
+  ];
+  for (const s of [-1, 1]) parts.push(shaped(s * 0.14, 0.2, 0.46, 0.05, 0.05, 0.05, eyeOf(0xd8b020), 10));
+  return mergeKit(parts);
+}
+function snakeSegGeo() {
+  const scale = (u, v, w, c) => {
+    c.set(0x5a7020).lerp(_gc.set(0x34461a), clamp(noise3(u * 8, v * 8, w * 8) * 1.2 + 0.3, 0, 1));
+    if (Math.abs(u) > 0.7 && Math.abs(v) < 0.5 && Math.sin(w * 8) > 0.3) c.set(0x14180a);
+    if (v < -0.4) c.set(Math.sin(w * 9) > 0.5 ? 0x4a4a30 : 0xe8e0a8);
+    return c;
+  };
+  return mergeKit([shaped(0, 0.16, 0, 0.17, 0.16, 0.42, scale, 24)]);
+}
+function ratGeo() {
+  const fur = furOf(0x6a5a4c, 0x3a3028, 0xa8988a);
+  const parts = [
+    shaped(0, 1.05, -0.7, 0.85, 0.8, 1.6, fur, 36), shaped(0, 1.0, 0.9, 0.55, 0.5, 0.8, fur, 30),
+    shaped(0, 0.86, 1.8, 0.27, 0.24, 0.4, fur, 20), shaped(0, 0.86, 2.18, 0.1, 0.09, 0.08, solid(0xe09aa0), 10),
+    curvedSpike([[0, 0.9, -2.2], [0, 0.55, -3.4], [0, 0.32, -4.6], [0, 0.3, -5.8]], 0.15, 0xc89a90, 20),
+    ...bristles(0, 1.05, -0.7, 0.85, 0.8, 1.6, 170, 0.2, 0x7a6858, 331),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(shaped(s * 0.4, 1.45, 0.75, 0.28, 0.3, 0.06, earOf(0x6a5a4c, 0xd8a098), 14));
+    parts.push(shaped(s * 0.33, 1.08, 1.5, 0.09, 0.09, 0.09, black3, 10));
+    parts.push(curvedSpike([[s * 0.06, 0.7, 2.0], [s * 0.07, 0.52, 2.1], [s * 0.05, 0.44, 2.06]], 0.05, 0xe8d8a0, 6));
+    parts.push(curvedSpike([[s * 0.12, 0.84, 2.0], [s * 0.6, 0.9, 2.2], [s * 1.0, 0.86, 2.1]], 0.014, 0xd8d0c0, 6));
+  }
+  return mergeKit(parts);
+}
+function blackbirdGeo() {
+  const plume = skin(0x14141a, 0x050508, 8, 0.7);
+  const parts = [
+    shaped(0, 1.9, -0.3, 0.85, 0.8, 1.4, plume, 36), shaped(0, 2.5, 0.85, 0.55, 0.55, 0.62, plume, 28),
+    shaped(0, 1.75, -2.3, 0.42, 0.09, 1.3, plume, 20),
+    curvedSpike([[0, 2.58, 1.35], [0, 2.52, 1.8], [0, 2.44, 2.1]], 0.2, 0xe89a10, 8),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(shaped(s * 0.42, 2.7, 1.0, 0.15, 0.15, 0.15, solid(0xe8a010), 12));
+    parts.push(shaped(s * 0.5, 2.7, 1.06, 0.09, 0.09, 0.09, black3, 10));
+    parts.push(shaped(s * 0.78, 1.95, -0.3, 0.16, 0.55, 1.2, skin(0x1a1a22, 0x08080c, 7, 0.6), 18));   // folded wings
+  }
+  return mergeKit(parts);
+}
+// the open wing of a bird in flight: runs out along +x from its root
+function birdWingGeo() {
+  const feather = (u, v, w, c) => c.set(0x101016).multiplyScalar(0.8 + Math.abs(Math.sin(w * 14)) * 0.5);
+  return mergeKit([shaped(0.5, 0, 0, 0.5, 0.03, 0.26, feather, 16), shaped(0.82, 0, -0.18, 0.2, 0.025, 0.2, feather, 12)]);
+}
+function stoatGeo() {
+  const fur = (u, v, w, c) => { skin(0x9a5a2a, 0x6a3a18, 8, 0.9)(u, v, w, c); if (v < -0.2) c.set(0xf0e4c4); return c; };
+  const parts = [
+    shaped(0, 0.9, -1.0, 0.6, 0.55, 2.0, fur, 36), shaped(0, 0.95, 1.1, 0.5, 0.46, 0.7, fur, 28),
+    shaped(0, 0.86, 1.85, 0.22, 0.2, 0.3, fur, 18), shaped(0, 0.86, 2.12, 0.08, 0.07, 0.06, black3, 10),
+    curvedSpike([[0, 0.85, -2.7], [0, 0.7, -3.8], [0, 0.55, -4.8]], 0.22, 0x8a4a22, 14),
+    shaped(0, 0.52, -5.0, 0.17, 0.17, 0.36, solid(0x080604), 12),
+    ...bristles(0, 0.9, -1.0, 0.6, 0.55, 2.0, 120, 0.14, 0xa86a34, 341),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(shaped(s * 0.32, 1.38, 0.95, 0.14, 0.16, 0.05, earOf(0x7a4a22, 0xd8b0a0), 12));
+    parts.push(shaped(s * 0.26, 1.12, 1.5, 0.07, 0.07, 0.07, black3, 10));
+  }
+  return mergeKit(parts);
+}
+function foxGeo() {
+  const rus = (u, v, w, c) => { skin(0xc85a1c, 0x8a3a0e, 5, 0.9)(u, v, w, c); if (v < -0.45) c.set(0xf0e2c8); return c; };
+  const tip = (u, v, w, c) => { skin(0xc85a1c, 0x8a3a0e, 5, 0.9)(u, v, w, c); if (w > 0.35) c.set(0xf4ece0); return c; };
+  const parts = [
+    shaped(0, 6.1, -1.6, 2.1, 2.0, 4.6, rus, 44), shaped(0, 6.0, 2.6, 1.8, 2.1, 2.0, rus, 36), shaped(0, 6.9, 4.0, 1.0, 1.4, 1.4, rus, 24),
+    shaped(0, 7.3, 5.4, 1.35, 1.3, 1.5, rus, 36),
+    shaped(0, 6.8, 6.9, 0.62, 0.55, 1.3, (u, v, w, c) => c.set(v < -0.2 ? 0xf4ece0 : 0x8a4a20), 28),
+    shaped(0, 6.95, 8.15, 0.22, 0.2, 0.2, solid(0x1c1410), 12),
+    shaped(0, 5.5, -6.4, 1.1, 1.1, 2.4, rus, 28), shaped(0, 5.2, -8.7, 1.25, 1.2, 2.2, rus, 28), shaped(0, 5.0, -10.7, 0.95, 0.9, 1.6, tip, 24),
+    ...bristles(0, 6.1, -1.6, 2.1, 2.0, 4.6, 360, 0.7, 0xd06a24, 351), ...bristles(0, 5.2, -8.7, 1.25, 1.2, 2.2, 160, 0.6, 0xd8742c, 352),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(shaped(s * 0.9, 6.8, 5.7, 0.5, 0.6, 0.9, solid(0xf4ece0), 14));
+    parts.push(curvedSpike([[s * 0.8, 8.2, 4.7], [s * 1.1, 9.4, 4.5], [s * 1.0, 10.2, 4.4]], 0.55, 0x2a1a10, 10));
+    parts.push(shaped(s * 0.72, 7.7, 6.2, 0.2, 0.22, 0.2, eyeOf(0xe8b020), 12));
+  }
+  return mergeKit(parts);
+}
+function wildBodies() {
+  return {
+    woodmouse: woodmouseGeo(), toad: toadGeo(), hedgehog: hedgehogGeo(), hedgehogBall: hedgehogBallGeo(), snakeHead: snakeHeadGeo(), snakeSeg: snakeSegGeo(),
+    rat: ratGeo(), blackbird: blackbirdGeo(), birdWing: birdWingGeo(), stoat: stoatGeo(), fox: foxGeo(),
+  };
+}
+function defineWildLimbs() {
+  LIMBS.woodmouse = legSet([[0.28, 0.42, 0.35, 0.4, 0.6], [0.3, 0.45, -0.55, 0.45, -0.7]], 0.3, 0.07, 0x9a7a5a);
+  LIMBS.toad = legSet([[0.5, 0.5, 0.7, 0.65, 1.2], [0.7, 0.55, -0.7, 1.1, -0.5]], 0.5, 0.15, 0x5a4a22);
+  LIMBS.hedgehog = legSet([[0.55, 0.7, 1.1, 0.7, 1.3], [0.6, 0.7, -1.2, 0.8, -1.4]], 0.4, 0.14, 0xb89a78);
+  LIMBS.grasssnake = { legs: [], bone: 1, thick: 0.1, color: new THREE.Color(0x5a7020), feelers: null };
+  LIMBS.rat = legSet([[0.5, 0.8, 0.8, 0.7, 1.2], [0.6, 0.85, -1.3, 0.8, -1.1]], 0.62, 0.17, 0x8a6a5a);
+  LIMBS.blackbird = legSet([[0.35, 1.45, 0.1, 0.4, 0.2]], 0.8, 0.07, 0x6a4a2a);
+  LIMBS.stoat = legSet([[0.4, 0.6, 0.9, 0.5, 1.1], [0.4, 0.6, -1.7, 0.55, -1.9]], 0.4, 0.13, 0x7a4a24);
+  LIMBS.fox = legSet([[1.2, 5.5, 2.4, 1.5, 2.8], [1.3, 5.5, -3.6, 1.6, -3.8]], 3.0, 0.55, 0x1c140e, { high: true });
+}
+
+// ---------- weak points
+const legs4 = (x, y, zf, zr, r) => [part('Leg', x, y, zf, r, 0.8, { leg: 0 }), part('Leg', x, y, zr, r, 0.8, { leg: 1 }),
+  part('Leg', -x, y, zf, r, 0.8, { leg: 2 }), part('Leg', -x, y, zr, r, 0.8, { leg: 3 })];
+Object.assign(PARTS, {
+  woodmouse: [part('Head', 0, 0.58, 0.6, 0.3, 1, { head: true }), part('Neck', 0, 0.6, 0.25, 0.2, 2.6, { weak: true }),
+    part('Soft belly', 0, 0.3, -0.2, 0.3, 2.2, { weak: true }), part('Body', 0, 0.55, -0.3, 0.42, 1), ...legs4(0.28, 0.2, 0.4, -0.6, 0.18)],
+  toad: [part('Eyes', 0.5, 1.2, 0.95, 0.3, 2.6, { weak: true, head: true }), part('Soft throat', 0, 0.55, 1.0, 0.3, 2.4, { weak: true }),
+    part('Poison glands', 0.55, 1.0, 0.3, 0.32, 0.5, { hairs: true }), part('Poison glands', -0.55, 1.0, 0.3, 0.32, 0.5, { hairs: true }),
+    part('Body', 0, 0.75, -0.2, 0.8, 1)],
+  hedgehog: [part('Snout', 0, 0.75, 3.0, 0.32, 2.8, { weak: true, head: true }), part('Soft belly', 0, 0.45, 0.4, 0.6, 2.4, { weak: true }),
+    part('Spiny back', 0, 1.6, -0.4, 1.0, 0.7, { hairs: true }), ...legs4(0.55, 0.35, 1.1, -1.2, 0.3)],
+  rat: [part('Head', 0, 0.98, 1.2, 0.45, 1, { head: true }), part('Neck', 0, 1.0, 0.6, 0.38, 2.8, { weak: true }),
+    part('Soft belly', 0, 0.5, -0.9, 0.6, 2.2, { weak: true }), part('Tail base', 0, 0.9, -2.3, 0.3, 2, { weak: true }),
+    part('Body', 0, 1.05, -0.8, 0.85, 1), ...legs4(0.5, 0.45, 0.9, -1.3, 0.3)],
+  blackbird: [part('Neck', 0, 2.3, 0.55, 0.35, 2.8, { weak: true }), part('Head', 0, 2.5, 0.95, 0.5, 1, { head: true }),
+    part('Wing joint', 0.8, 2.25, 0.1, 0.3, 2.4, { weak: true }), part('Wing joint', -0.8, 2.25, 0.1, 0.3, 2.4, { weak: true }),
+    part('Body', 0, 1.9, -0.3, 0.85, 1), part('Leg', 0.35, 0.8, 0.1, 0.3, 0.8, { leg: 0 }), part('Leg', -0.35, 0.8, 0.1, 0.3, 0.8, { leg: 1 })],
+  stoat: [part('Head', 0, 0.95, 1.5, 0.5, 1, { head: true }), part('Neck', 0, 0.95, 0.85, 0.4, 3, { weak: true }),
+    part('Belly', 0, 0.5, -0.8, 0.55, 2.2, { weak: true }), part('Body', 0, 0.9, -1.0, 0.65, 1), ...legs4(0.4, 0.4, 0.9, -1.7, 0.28)],
+  fox: [part('Eyes', 0.72, 7.7, 6.2, 0.55, 2.6, { weak: true, head: true }), part('Nose', 0, 6.95, 8.1, 0.6, 2.8, { weak: true }),
+    part('Throat', 0, 6.4, 4.6, 0.9, 2.2, { weak: true }), part('Body', 0, 6.1, -1.6, 2.2, 0.8),
+    part('Leg joint', 1.3, 3.0, 2.6, 0.7, 2.2, { weak: true, leg: 0 }), part('Leg joint', 1.3, 3.0, -3.7, 0.7, 2.2, { weak: true, leg: 1 }),
+    part('Leg joint', -1.3, 3.0, 2.6, 0.7, 2.2, { weak: true, leg: 2 }), part('Leg joint', -1.3, 3.0, -3.7, 0.7, 2.2, { weak: true, leg: 3 })],
+});
+scaledParts('grasssnake', [part('Head', 0, 0.15, 0.35, 0.2, 1, { head: true }), part('Neck', 0, 0.16, -0.1, 0.17, 3, { weak: true }),
+  ...[2, 5, 8].map(i => part('Body', 0, 0.16, 0, 0.26, 1, { seg: i })), part('Tail tip', 0, 0.12, 0, 0.2, 2.2, { seg: SEGS - 1, weak: true })]);
+
+// ---------- behaviour
+const _wv = V3();
+function thinkWild(c, dt) {
+  const def = BEASTS[c.kind];
+  if (!def.wild) return false;
+  if (c.kind === 'hedgehog') {
+    // it rolls up when anything comes near, then must open again before it can roll up a second time
+    c.vel = 0;
+    c.calm = Math.max(0, (c.calm || 0) - dt);
+    if (c.curl > 0) { c.curl -= dt; if (c.curl <= 0) c.calm = 2.4; return true; }
+    const threat = nearest(c, def.sense, o => BEASTS[o.kind].team === 'enemy' && !o.air);
+    const you = LIFE.dead <= 0 && P.stealth <= 0 && P.pos.distanceTo(c.pos) < def.sense * 0.6;
+    if ((threat || you) && c.calm <= 0) { c.curl = 3; sfx('shell', c.pos); return true; }
+    wander(c, dt, def, def.speed * (threat || you ? 0.9 : 0.5));
+    return true;
+  }
+  if (c.kind === 'blackbird') { thinkBlackbird(c, dt, def); return true; }
+  if (c.kind === 'fox' && foxLeaving(c, dt, def)) return true;
+  return false;
+}
+// it feeds on the ground and takes off when anything comes close
+function thinkBlackbird(c, dt, def) {
+  if (c.air) {
+    c.up.copy(UP);
+    _wv.subVectors(c.goal, c.pos).setY(0);
+    const d = _wv.length();
+    if (d > 0.5) c.fwd.lerp(_wv.divideScalar(d), Math.min(1, dt * 5)).setY(0).normalize();
+    c.vel = def.speed * 2.4;
+    c.pos.addScaledVector(c.fwd, c.vel * dt);
+    const high = heightAt(c.pos.x, c.pos.z) + (d > 6 ? 16 : 1.5);
+    c.pos.y += (high - c.pos.y) * Math.min(1, dt * 1.6);
+    if (d < 2.2 && c.pos.y - heightAt(c.pos.x, c.pos.z) < 3) {
+      const s = surfaceAt(c.pos.x, c.pos.z, true);
+      if (s) { dropDown(c); c.pos.copy(s.point); c.up.copy(s.normal); c.calm = 3; }
+      else c.goal.add(V3((Math.random() - 0.5) * 12, 0, (Math.random() - 0.5) * 12));
+    }
+    return;
+  }
+  c.calm = Math.max(0, (c.calm || 0) - dt);
+  const scared = LIFE.dead <= 0 && P.stealth <= 0 && c.calm <= 0 && (P.pos.distanceTo(c.pos) < def.sense * 0.7 && P.speed > 2 || P.pos.distanceTo(c.pos) < 6)
+    || nearest(c, def.sense, o => BEASTS[o.kind].team === 'enemy' && !o.air && o.foe);
+  if (scared) {
+    const a = Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) + (Math.random() - 0.5) * 1.2, far = 30 + Math.random() * 20;
+    c.goal.set(c.pos.x + Math.sin(a) * far, 0, c.pos.z + Math.cos(a) * far);
+    c.air = true; c.pos.y += 0.6; c.up.copy(UP); c.fwd.set(Math.sin(a), 0, Math.cos(a)); c.vel = def.speed * 2;
+    sfx('flick', c.pos);
+    return;
+  }
+  wander(c, dt, def, def.speed * 0.45);
+}
+// the fox is a visit: after a while it loses interest and trots off
+function foxLeaving(c, dt, def) {
+  if (c.hurt > 0 && c.hp < def.hp) c.leaveAt = Math.max(c.leaveAt || 0, U.time.value + 25);
+  if (!c.leaveAt || U.time.value < c.leaveAt || c.wind > 0) return false;
+  if (!c.gone) { c.gone = true; if (LIFE.dead <= 0) { huntEvent('foxLeft'); toast('The fox has lost interest'); } }
+  c.foe = null; c.state = 'leave';
+  steer(c, dt, P.pos, def.speed * 0.7, true);
+  return true;
+}
+function spawnFox() {
+  if (countOf('fox') || U.time.value < (LIFE.foxAt || 0)) return false;
+  const h = hiddenSpot(45, 70, true);
+  if (!h) return false;
+  const c = makeBeast('fox', h.point, h.normal);
+  c.foe = 'player'; c.state = 'hunt'; c.t = 20; c.leaveAt = U.time.value + 80;
+  c.power = P.sp.tier < 8 ? 14 : 1;   // until you are as big as it is, one bite is the end of you
+  LIFE.foxAt = U.time.value + 170;
+  toast('A fox is prowling the Forest');
+  return true;
+}
+
+// ---------- who lives here, and who comes looking for you
+const FOREST_WILD = { woodmouse: 4, toad: 2, hedgehog: 1, blackbird: 2, grasssnake: 1 };
+Object.assign(HUNTERS, {
+  6: [['rat', 2], ['grasssnake', 1], ['rat', 1, 'grasssnake', 1]],
+  7: [['rat', 3], ['stoat', 1], ['grasssnake', 1, 'rat', 1]],
+  8: [['stoat', 1], ['stoat', 2], ['rat', 3, 'grasssnake', 1]],
+});
+function forestEncounter() {
+  if (P.sp.tier >= 6 && Math.random() < 0.14 + 0.03 * heatLevel() && spawnFox()) return true;
+  return sendHunters(P.sp.tier);
+}
+
+// ---------- a bird's open wings in flight
+const _bw = new THREE.Matrix4(), _bw2 = new THREE.Matrix4(), _bwc = new THREE.Color(1, 1, 1);
+function drawBirdWings(c, bm, time) {
+  const beat = Math.sin(time * 26 + c.id) * 0.8 + 0.1;
+  for (const s of [1, -1]) {
+    _bw.makeTranslation(s * 0.7, 2.1, -0.3);
+    if (s < 0) _bw.multiply(_bw2.makeRotationY(Math.PI));
+    _bw.multiply(_bw2.makeRotationZ(beat)).multiply(_bw2.makeScale(4.2, 1, 4.2));
+    pushHerd('birdWing', _bw2.copy(bm).multiply(_bw), _bwc);
+  }
 }
 
 // ---- 09_ambient.js

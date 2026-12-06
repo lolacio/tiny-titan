@@ -1,4 +1,4 @@
-const CACHE = 'tinytitan-df03d32971';
+const CACHE = 'tinytitan-7cc5aed247';
 const FILES = ["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-512.png","https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE)
   .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
