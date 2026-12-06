@@ -108,13 +108,13 @@ button.back{margin-top:16px;border-radius:30px;padding:9px 40px}
 #ability .wing i{background:#a8dcff}
 #menu.full{background:radial-gradient(ellipse at 50% 30%,#56702f 0%,#223313 55%,#0a1006 100%);backdrop-filter:none}
 #menu.full .panel{width:min(1100px,96vw)}
-#choices{display:flex;gap:18px;justify-content:center;align-items:stretch;flex-wrap:wrap;margin-top:10px}
-#choices button{width:320px;padding:14px 14px 18px;border-radius:20px;background:rgba(14,22,8,.94);border:2px solid rgba(217,231,122,.45);letter-spacing:0}
-#choices button:hover{border-color:#f0dc8a;background:rgba(44,58,22,.95);transform:translateY(-4px)}
-#choices button.pad{outline:4px solid #fff3b0}
-#choices canvas{display:block;width:100%;height:auto;border-radius:14px}
-#choices b{display:block;font-size:24px;margin-top:12px;letter-spacing:.08em}
-#choices span,#choices em,#choices i{display:block;font-style:normal;font-size:13px;margin-top:7px;line-height:1.5}
+#choices,#startchoices{display:flex;gap:18px;justify-content:center;align-items:stretch;flex-wrap:wrap;margin-top:10px}
+#choices button,#startchoices button{width:320px;padding:14px 14px 18px;border-radius:20px;background:rgba(14,22,8,.94);border:2px solid rgba(217,231,122,.45);letter-spacing:0}
+#choices button:hover,#startchoices button:hover{border-color:#f0dc8a;background:rgba(44,58,22,.95);transform:translateY(-4px)}
+#choices button.pad,#startchoices button.pad{outline:4px solid #fff3b0}
+#choices canvas,#startchoices canvas{display:block;width:100%;height:auto;border-radius:14px}
+#choices b,#startchoices b{display:block;font-size:24px;margin-top:12px;letter-spacing:.08em}
+#choices span,#choices em,#choices i,#startchoices span{display:block;font-style:normal;font-size:13px;margin-top:7px;line-height:1.5}
 #choices span{opacity:.75}
 #choices i{color:#ffd45a;font-size:14px}
 button.poor{opacity:.45}
@@ -126,7 +126,7 @@ button.poor{opacity:.45}
 #stage b{display:block;font-size:20px;letter-spacing:.1em}
 #stage span{display:block;font-size:13px;opacity:.8;margin-top:3px}
 #tracks{width:300px}
-#wares{width:420px;max-width:100%;margin:0 auto}
+#wares{width:520px;max-width:100%;margin:0 auto}
 .ware{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;text-align:left;background:rgba(10,18,6,.6);border:1px solid rgba(225,215,140,.22);border-radius:12px;padding:9px 12px;margin:8px 0}
 .ware b{font-size:15px;letter-spacing:.08em}
 .ware i{font-style:normal;color:#d9e77a;letter-spacing:.2em;font-size:13px;text-align:right}
@@ -207,6 +207,15 @@ body.touch #huntcard{top:calc(74px + env(safe-area-inset-top))}
 #mymuts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
 #mymuts div{display:flex;align-items:center;gap:5px;font-size:12px;padding:5px 10px;border-radius:20px;background:rgba(10,18,6,.6);border:1px solid rgba(225,215,140,.25)}
 #mymuts svg{width:16px;height:16px;color:#d9e77a}
+#startchoices button{width:230px}
+#mutchoices button.rare{border-color:#ffd23a;box-shadow:0 0 16px rgba(255,210,58,.35)}
+#mutchoices button.rare i{color:#ffd23a;opacity:1}
+.shopware{grid-template-columns:100px 1fr auto;text-align:left}
+.shopware>svg{width:34px;height:34px;justify-self:center;color:#d9e77a}
+.shopware>canvas{width:100px;height:75px;border-radius:8px}
+.shopware b{display:block}
+.shopware em{display:block;margin-top:3px;line-height:1.45}
+.shopware button{min-width:96px;padding:9px 10px}
 #huntlist{width:520px;max-width:100%;margin:0 auto}
 .huntbonus{font-size:12px;opacity:.75;margin:5px 0 8px}
 #huntlist button.huntrow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;margin:6px 0;padding:8px 12px;border-radius:12px;cursor:default;letter-spacing:0;background:rgba(14,22,8,.9)}
@@ -271,7 +280,6 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
  <section id="v-shop" class="hidden">
   <h1 class="small">SHOP</h1><div class="sub coinline"></div>
   <div id="wares"></div>
-  <div class="sub">THESE WORK FOR EVERY MORPH</div>
   <button class="back" data-view="home">Back</button>
  </section>
  <section id="v-morph" class="hidden">
@@ -279,9 +287,15 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div id="choices"></div>
   <button class="back" data-view="home">Not yet</button>
  </section>
+ <section id="v-start" class="hidden">
+  <h1 class="small">HEAD START</h1><div class="sub">CHOOSE WHAT YOU BEGIN AS</div>
+  <div id="startchoices"></div>
+  <button class="back" data-view="home">Back</button>
+ </section>
  <section id="v-mutate" class="hidden">
   <h1 class="small">MUTATION</h1><div class="sub">PICK ONE. IT LASTS UNTIL THIS RUN ENDS</div>
   <div id="mutchoices"></div>
+  <button class="back hidden" id="swapcards">Swap these cards</button>
  </section>
  <section id="v-index" class="hidden">
   <h1 class="small">CREATURE INDEX</h1><div class="sub">RED RINGS MARK THE WEAK POINTS</div>
@@ -323,7 +337,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div class="card"><div class="lbl">MUTATIONS</div><div class="row"><button id="givemut">Give a mutation pick</button><button id="nomuts">Remove all mutations</button></div></div>
   <div class="card"><div class="lbl">BOSSES AND HUNTS</div><div class="row" id="bossrow"></div><div class="row"><button id="finishhunts">Finish the three open hunts</button></div></div>
   <div class="card"><div class="lbl">GIANTS</div><div class="row" id="giantrow"></div></div>
-  <div class="card"><div class="lbl">COINS AND UPGRADES</div><div class="row"><button id="givecoins">Give 1000 coins</button><button id="unlockall">Unlock all upgrades: off</button><button id="wipe">Reset coins, upgrades and discoveries</button></div></div>
+  <div class="card"><div class="lbl">COINS AND UPGRADES</div><div class="row"><button id="givecoins">Give 1000 coins</button><button id="richcoins">Give 50000 coins</button><button id="beatbosses">Count all bosses as beaten</button><button id="unlockall">Unlock all upgrades: off</button><button id="wipe">Reset coins, upgrades and discoveries</button></div></div>
   <button class="back" data-view="home">Back</button>
  </section>
 </div></div>
@@ -2341,7 +2355,7 @@ function updatePlayer(dt) {
 
   const wantDash = (k.has('ShiftLeft') || k.has('ShiftRight') || pad.dash || pad.run || touch.run) && moving;
   const dashing = wantDash && !P.tired && P.stamina > 0;
-  P.stamina = clamp(P.stamina + (dashing ? -dt / (3.2 * (sp.stamina || 1)) : dt / 4), 0, 1);
+  P.stamina = clamp(P.stamina + (dashing ? -dt / (3.2 * (sp.stamina || 1)) : dt / (sp.perks && sp.perks.stamina ? 2 : 4)), 0, 1);
   if (P.stamina <= 0) P.tired = true;
   if (P.stamina > 0.3) P.tired = false;
   let speed = moving ? sp.speed * mag * (dashing ? sp.dash : 1) * (P.water ? 0.5 : 1) : 0;
@@ -2474,6 +2488,7 @@ function updatePlayer(dt) {
 
 // ---------- dodge and heavy bite
 const CHARGE_SHOW = 0.2, CHARGE_FULL = 0.65, DODGE_WAIT = 1.1;
+const chargeFull = () => SAVE.recharge >= MAX_LEVEL ? 0.5 : CHARGE_FULL;
 const dodgeSpeed = () => (P.sp.speed * 2.6 + extraSize() * 2) * (1 - legsLost() * 0.08);
 // a quick burst the way you are steering (backwards if you are not); for a moment nothing can touch you
 function startDodge(wish) {
@@ -2481,7 +2496,8 @@ function startDodge(wish) {
   P.dodgeDir.copy(wish || P.fwd);
   if (!wish) P.dodgeDir.negate();
   const far = mut('longdodge');
-  P.dodge = far ? 0.28 : 0.2; P.safe = far ? 0.55 : 0.38; P.dodgeCd = DODGE_WAIT * mutRecharge(); P.dodgedAt = U.time.value; P.charge = 0;
+  const better = owns('dodge');
+  P.dodge = far ? 0.28 : 0.2; P.safe = (far ? 0.55 : 0.38) + (better ? 0.1 : 0); P.dodgeCd = DODGE_WAIT * mutRecharge() * (better ? 0.73 : 1); P.dodgedAt = U.time.value; P.charge = 0;
   if (!P.grounded) P.vel.addScaledVector(P.dodgeDir, P.sp.speed * 2);
   spray(P.pos, 0xb8a888, 8, 3, true);
   sfx('leap');
@@ -2493,7 +2509,7 @@ function updateHeavy(dt) {
   if (P.stun > 0 || P.burrow > 0 || P.heavyCd > 0) P.charge = 0;
   else if (holding) P.charge += dt;
   else {
-    if (P.charge >= CHARGE_FULL) { P.bite = 1; P.heavyCd = 0.8; sfxBite(); sfx('snap', null, 1.5); playerBite(2.5); if (mut('spit')) spitAcid(); }
+    if (P.charge >= chargeFull()) { P.bite = 1; P.heavyCd = 0.8; sfxBite(); sfx('snap', null, 1.5); playerBite(2.5); if (mut('spit')) spitAcid(); if (mut('quake')) groundSlam(); }
     P.charge = 0;
   }
   return P.charge > CHARGE_SHOW ? 0.5 : 1;
@@ -2787,8 +2803,8 @@ const _cx = V3(), _basis = new THREE.Matrix4(), _body = new THREE.Matrix4(), _cq
 // place one creature's body and legs. detail: feet are planted on the real surface only when close
 function drawBeast(c, dt, time, detail) {
   if (BEASTS[c.kind].chain) { drawCentipede(c, time, dt); return; }
-  const curled = c.curl > 0, key = BEASTS[c.kind].mesh || (curled && c.kind === 'woodlouse' ? 'woodlouseBall'
-    : c.kind === 'ladybug' && (c.open > 0 || c.fly) ? 'ladybugOpen' : c.kind), mesh = herd.meshes[key];
+  const curled = c.curl > 0, shape = BEASTS[c.kind].mesh || (curled && c.kind === 'woodlouse' ? 'woodlouseBall'
+    : c.kind === 'ladybug' && (c.open > 0 || c.fly) ? 'ladybugOpen' : c.kind), key = c.own ? ownKey(shape) : shape, mesh = herd.meshes[key];
   const n = herd.counts[key];
   if (n >= mesh.instanceMatrix.count) return;
   // the body swings round smoothly even when the creature changes its mind in an instant
@@ -2843,7 +2859,6 @@ function drawBeast(c, dt, time, detail) {
   mesh.setMatrixAt(n, bm);
   _tint.setRGB(1, 1, 1);
   if (c.elite) _tint.setRGB(0.55, 0.34, 0.34);
-  if (c.look) _tint.copy(c.look);   // a colour you have won
   if (c.hurt > 0) _tint.setRGB(3.2, 1.1, 1.0); else if (c.dead) _tint.setRGB(0.6, 0.55, 0.5); else if (c.ghost) _tint.setRGB(0.22, 0.3, 0.36);
   mesh.setColorAt(n, _tint);
   herd.counts[key] = n + 1;
@@ -2862,14 +2877,14 @@ function drawBeast(c, dt, time, detail) {
   if (c.leap && c.kind === 'jumper') drawSeg(c.leap.from, c.pos, 0.03, SILK);
   for (const w of c.wounds) drawWound(_r.copy(w.p).applyMatrix4(bm), w.s, ICHOR[c.kind]);
 
-  const L = LIMBS[c.kind], step = def.r * 0.45, thick = L.thick * K, bone = L.bone * K;
+  const L = LIMBS[c.kind], step = def.r * 0.45, thick = L.thick * K, bone = L.bone * K, shade = legColor(c, L.color);
   for (let i = 0; i < L.legs.length; i++) {
     const leg = L.legs[i];
     let f = c.feet[i];
     _hip.copy(leg.hip).applyMatrix4(bm);
     if (c.lost[i]) {   // a raw stump
       _want.copy(leg.rest).applyMatrix4(bm).sub(_hip).multiplyScalar(0.2).add(_hip);
-      drawSeg(_hip, _want, thick * 1.2, L.color);
+      drawSeg(_hip, _want, thick * 1.2, shade);
       drawWound(_want, thick * 1.6, ICHOR[c.kind]);
       continue;
     }
@@ -2914,14 +2929,14 @@ function drawBeast(c, dt, time, detail) {
     _pole.copy(c.up).addScaledVector(_cx, leg.side * (L.high ? 0.12 : 0.4));
     _foot.copy(f.p);
     solveKnee(_hip, _foot, bone, bone, _pole, _knee);
-    drawSeg(_hip, _knee, thick, L.color);
+    drawSeg(_hip, _knee, thick, shade);
     if (L.band) {   // banded shin, swollen knee and a hooked tip
       _f2.copy(_knee).lerp(_foot, 0.42); _f3.copy(_knee).lerp(_foot, 0.82);
       drawSeg(_f1.copy(_knee).lerp(_hip, 0.07), _want.copy(_knee).lerp(_foot, 0.07), thick * 1.25, L.band);
-      drawSeg(_knee, _f2, thick * 0.78, L.color);
+      drawSeg(_knee, _f2, thick * 0.78, shade);
       drawSeg(_f2, _f3, thick * 0.66, L.band);
-      drawSeg(_f3, _foot, thick * 0.45, L.color);
-    } else drawSeg(_knee, _foot, thick * 0.7, L.color);
+      drawSeg(_f3, _foot, thick * 0.45, shade);
+    } else drawSeg(_knee, _foot, thick * 0.7, shade);
   }
   const a = L.feelers;
   if (a) for (const s of [1, -1]) {
@@ -2930,8 +2945,8 @@ function drawBeast(c, dt, time, detail) {
     _f1.copy(a.a); _f1.x *= s; _f1.applyMatrix4(bm);
     _f2.copy(a.b); _f2.x = _f2.x * s + w; _f2.applyMatrix4(bm);
     _f3.copy(a.c); _f3.x = _f3.x * s + w * 2; _f3.y += w; _f3.applyMatrix4(bm);
-    drawSeg(_f1, _f2, a.thick * K, L.color);
-    drawSeg(_f2, _f3, a.thick * K * 0.8, L.color);
+    drawSeg(_f1, _f2, a.thick * K, shade);
+    drawSeg(_f2, _f3, a.thick * K * 0.8, shade);
   }
 }
 
@@ -2978,7 +2993,7 @@ function walkOn(c, dist) {
 const NEST = V3(0, 0, -12), SAFE_R = 24;
 const LIFE = {
   list: [], foods: [], nextId: 1, hp: 40, food: 0, points: 0, earned: 0, ready: false, sinceHit: 9, flash: 0, shake: 0, dead: 0,
-  target: null, targetT: 0, targetPart: '', heat: 0, forceElite: false, bites: 0, boss: null, bossWait: 0, beat: [], hinted: [], muts: {}, picks: 0, offer: null, quiet: 0, packAt: 0, note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
+  target: null, targetT: 0, targetPart: '', heat: 0, forceElite: false, bites: 0, boss: null, bossWait: 0, beat: [], hinted: [], muts: {}, picks: 0, offer: null, quiet: 0, packAt: 0, winded: false, swapped: false, note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
 };
 const FOODS = {
   seed:   { name: 'Seed',      food: 7,  heal: 3,  color: 0xc9a25a, sx: 0.2,  sy: 0.15, sz: 0.34 },
@@ -3117,6 +3132,7 @@ function bankRun() {
 function resetRun() {
   if (inForest(P.pos)) { LIFE.list = []; LIFE.foods = []; }
   clearMutations();
+  LIFE.winded = false;
   setForm('workerAnt');   // every new run starts as small as it gets
   LIFE.points = 0; LIFE.banked = false; LIFE.strong = false;
   LIFE.hp = P.sp.hp; LIFE.food = 0; LIFE.ready = false; LIFE.dead = 0; LIFE.sinceHit = 9; LIFE.flash = LIFE.shake = 0;
@@ -3381,6 +3397,14 @@ function hurtPlayer(dmg, from) {
   sfx('hurt'); sfx('snap', from.pos);
   if (BEASTS[from.kind] && BEASTS[from.kind].venom) { LIFE.venom = BEASTS[from.kind].venom; note('Poisoned'); }
   mutHurt(from);
+  // bought in the shop: once a run you get back up
+  if (LIFE.hp <= 0 && owns('wind') && !LIFE.winded && dmg < 9000) {
+    LIFE.winded = true; LIFE.hp = P.sp.hp * 0.5; LIFE.venom = 0; P.safe = 2.5;
+    releasePlayer(true);
+    toastNow('Second Wind!');
+    spray(V3().copy(P.pos).addScaledVector(UP, 0.5), 0xf4ffc0, 40, 8, true); sfx('morph');
+    return;
+  }
   if (LIFE.hp <= 0) {
     LIFE.hp = 0; LIFE.dead = 3.4;
     bankRun();
@@ -3404,7 +3428,7 @@ function hurtBeast(c, dmg, by, hit) {
   if (def.boss && by !== 'player') dmg = Math.min(dmg * 0.1, c.hp - 1);
   if (c.curl > 0 && !c.cracked) { sfx('shell', c.pos); if (by === 'player') note(kind === 'snail' ? 'Hiding in its shell' : 'Curled up tight'); return; }
   if (kind === 'antlion') c.sinceHurt = 2.5;
-  if (by === 'player') dmg *= mutDamage(c);
+  if (by === 'player') dmg *= mutDamage(c) * (pt.weak && P.sp.perks && P.sp.perks.damage ? 1.25 : 1);
   const through = by === 'player' && pierces();   // a crushing blow ignores armour
   const hard = pt.armour && !c.cracked && !through, clamped = c.clamp > 0 && !c.cracked && !through;
   // against something far bigger than you, only the weak points really hurt
@@ -3993,7 +4017,7 @@ function updateLife(dt) {
   if (LIFE.dead > 0) {
     LIFE.dead -= dt;
     if (LIFE.dead <= 0) endRun();
-  } else if (LIFE.sinceHit > 6) LIFE.hp = Math.min(P.sp.hp, LIFE.hp + dt * 2);
+  } else if (LIFE.sinceHit > 6) LIFE.hp = Math.min(P.sp.hp, LIFE.hp + dt * (P.sp.perks && P.sp.perks.hp ? 4 : 2));
   if (legsLost()) {
     if (LIFE.hp >= P.sp.hp) { regrowLegs(); toast('Your legs have healed'); }
     LIFE.legT -= dt;
@@ -4048,10 +4072,10 @@ function updateLifeHUD(dt, marked) {
   if (hudCache.note !== LIFE.note) { hudCache.note = LIFE.note; $('hitnote').textContent = LIFE.note; }
   const heat = heatLevel(), pips = inForest(P.pos) ? '' : 'DANGER ' + '\u25cf'.repeat(heat) + '\u25cb'.repeat(5 - heat);
   if (hudCache.heat !== pips) { hudCache.heat = pips; $('heat').textContent = pips; }
-  const charging = P.charge > CHARGE_SHOW, full = P.charge >= CHARGE_FULL;
+  const charging = P.charge > CHARGE_SHOW, full = P.charge >= chargeFull();
   setStyle('ch', $('charge'), 'display', charging ? 'block' : 'none');
   if (charging) {
-    setStyle('chw', $('charge').firstElementChild, 'width', Math.min(100, (P.charge - CHARGE_SHOW) / (CHARGE_FULL - CHARGE_SHOW) * 100).toFixed(0) + '%');
+    setStyle('chw', $('charge').firstElementChild, 'width', Math.min(100, (P.charge - CHARGE_SHOW) / (chargeFull() - CHARGE_SHOW) * 100).toFixed(0) + '%');
     setStyle('chc', $('charge').firstElementChild, 'background', full ? '#ffd23a' : '#f4efdc');
   }
   // an exclamation mark over anything about to strike, red when it is time to dodge
@@ -4430,7 +4454,7 @@ function drawCentipede(c, time, dt = 0) {
   if (c.dead) c.dieT = Math.min(1, (c.dieT || 0) + dt * 1.4);
   const over = (i) => smooth(0, 1, clamp((c.dieT || 0) * 1.9 - i * 0.07, 0, 1));
   if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.3 * over(0), 0)).multiply(_sm.makeRotationZ(Math.PI * over(0)));
-  pushHerd('centiHead', centiM, tint);
+  pushHerd(c.own ? ownKey('centiHead') : 'centiHead', centiM, tint);
   for (const w of c.wounds) if (w.seg === undefined) drawWound(_sv.copy(w.p).applyMatrix4(centiM), w.s, ichor);
   const a = L.feelers;
   for (const s of [-1, 1]) {
@@ -4445,7 +4469,7 @@ function drawCentipede(c, time, dt = 0) {
     const s = c.segs[i];
     frameMatrix(s.pos, s.up, s.fwd, centiM, K);
     if (c.dead) centiM.multiply(_sm.makeTranslation(0, 1.2 * over(i + 1), 0)).multiply(_sm.makeRotationZ((Math.PI + Math.sin(i) * 0.25) * over(i + 1)));
-    pushHerd('centiSeg', centiM, tint);
+    pushHerd(c.own ? ownKey('centiSeg') : 'centiSeg', centiM, tint);
     for (const w of c.wounds) if (w.seg === i) drawWound(_sv.copy(w.p).applyMatrix4(centiM), w.s, ichor);
     const last = i === c.nseg - 1;
     for (const side of [1, -1]) {
@@ -6630,8 +6654,7 @@ function drawPlayer(dt, time) {
   c.open = P.flying ? 1 : 0;
   c.air = P.flying;
   c.ghost = P.stealth > 0;
-  const look = LOOKS[store.get('look2', '')];
-  c.look = look && !c.ghost ? look.tint : null;
+  c.own = !!LOOKS[LOOK.id];
   rayNeed = needFor(P.r);
   drawBeast(c, dt, time, true);
   rayNeed = 0;
@@ -6878,16 +6901,39 @@ const UPGRADE_PRICES = {   // by tier, per stat
   4: [35, 70, 120, 190, 275], 5: [80, 160, 275, 430, 640], 6: [180, 360, 620, 990, 1440],
 };
 const RECHARGE_PRICES = [500, 1000, 2000, 4000, 8000];
-const MAX_LEVEL = 5, LEVEL_STEP = 0.1, RECHARGE_STEP = 0.08, POINT_STEP = 0.05;
+const MAX_LEVEL = 3, MAX_POINTS = 10, LEVEL_STEP = 0.1, RECHARGE_STEP = 0.08, POINT_STEP = 0.05;
+// the third level of a morph's upgrade brings something extra
+const PERKS = {
+  hp: 'Tough: health returns twice as fast when left alone',
+  damage: 'Sharp: weak points are hit 25% harder',
+  stamina: 'Tireless: breath comes back twice as fast',
+};
 
 const SAVE = {
   upgrades: store.get('upgrades', {}), morePoints: store.get('morepoints', 0), recharge: store.get('recharge', 0),
+  owned: store.get('owned', []),
   unlockAll: false,   // admin testing only, never saved
 };
 const upgradesOf = (id) => Object.assign({ hp: 0, damage: 0, stamina: 0 }, SAVE.upgrades[id]);
 const pointBonus = () => 1 + POINT_STEP * SAVE.morePoints;
 const cooldownOf = (id) => SPECIALS[id].cd * (1 - RECHARGE_STEP * SAVE.recharge) * mutRecharge();
-const morePointsPrice = () => Math.round(100 * Math.pow(1.6, SAVE.morePoints) / 5) * 5;
+const pointsPriceAt = (n) => Math.round(100 * Math.pow(1.6, n) / 5) * 5;
+const morePointsPrice = () => pointsPriceAt(SAVE.morePoints);
+const owns = (id) => SAVE.owned.includes(id);
+// levels that no longer exist are paid back in full, once
+(function refundOldLevels() {
+  let back = 0;
+  for (const id in SAVE.upgrades) for (const stat in STAT_NAMES) {
+    const up = SAVE.upgrades[id];
+    while (up[stat] > MAX_LEVEL) back += UPGRADE_PRICES[SPECIES[id].tier][--up[stat]];
+  }
+  while (SAVE.recharge > MAX_LEVEL) back += RECHARGE_PRICES[--SAVE.recharge];
+  while (SAVE.morePoints > MAX_POINTS) back += pointsPriceAt(--SAVE.morePoints);
+  if (!back) return;
+  store.set('upgrades', SAVE.upgrades); store.set('recharge', SAVE.recharge); store.set('morepoints', SAVE.morePoints);
+  store.set('coins', coinTotal() + back);
+  store.set('refunded', back);
+})();
 const canUpgrade = (id) => SAVE.unlockAll || foundSet().has(id);
 
 // a morph with its upgrades applied; SPECIES itself is never changed
@@ -6895,6 +6941,7 @@ function statsOf(id) {
   const base = SPECIES[id], up = upgradesOf(id), k = (n) => 1 + n * LEVEL_STEP;
   return Object.assign({}, base, {
     id, hp: Math.round(base.hp * k(up.hp)), baseHp: base.hp, damage: Math.round(base.damage * k(up.damage) * 10) / 10, stamina: k(up.stamina),
+    perks: { hp: up.hp >= MAX_LEVEL, damage: up.damage >= MAX_LEVEL, stamina: up.stamina >= MAX_LEVEL },
   });
 }
 
@@ -6911,7 +6958,7 @@ function buyUpgrade(id, stat) {
   store.set('upgrades', SAVE.upgrades);
 }
 function buyMorePoints() {
-  if (!spend(morePointsPrice())) return;
+  if (SAVE.morePoints >= MAX_POINTS || !spend(morePointsPrice())) return;
   store.set('morepoints', ++SAVE.morePoints);
 }
 function buyRecharge() {
@@ -6920,8 +6967,8 @@ function buyRecharge() {
 }
 function resetProgress() {
   resetHunts();
-  SAVE.upgrades = {}; SAVE.morePoints = SAVE.recharge = 0;
-  for (const [key, empty] of [['coins', 0], ['upgrades', {}], ['morepoints', 0], ['recharge', 0], ['found', []], ['seenForest', false]]) store.set(key, empty);
+  SAVE.upgrades = {}; SAVE.morePoints = SAVE.recharge = 0; SAVE.owned = [];
+  for (const [key, empty] of [['coins', 0], ['upgrades', {}], ['morepoints', 0], ['recharge', 0], ['found', []], ['seenForest', false], ['owned', []], ['refunded', 0]]) store.set(key, empty);
 }
 
 // ---------- the 3D model and picture of each morph
@@ -7054,7 +7101,8 @@ function refreshUpgrades() {
     const value = stat === 'stamina' ? `${Math.round(now.stamina * 100)}%` : now[stat];
     const after = stat === 'stamina' ? `${Math.round(next * 100)}%` : stat === 'hp' ? Math.round(base.hp * next) : Math.round(base.damage * next * 10) / 10;
     row.level.textContent = pips(n);
-    row.effect.textContent = n < MAX_LEVEL ? `${value} → ${after}` : `${value}`;
+    row.effect.textContent = n >= MAX_LEVEL ? `${value}  ·  ${PERKS[stat]}`
+      : n === MAX_LEVEL - 1 ? `${value} → ${after}  ·  and ${PERKS[stat]}` : `${value} → ${after}`;
     priceButton(row.button, n < MAX_LEVEL ? UPGRADE_PRICES[base.tier][n] : null);
     row.button.parentNode.classList.toggle('hidden', !open);
   }
@@ -7063,26 +7111,126 @@ function refreshUpgrades() {
   lock.classList.toggle('hidden', open);
 }
 
-let shopRows = null;
-function openShop() {
-  if (!shopRows) {
-    const box = document.getElementById('wares');
-    shopRows = {
-      points: wareRow(box, 'More points', () => { buyMorePoints(); refreshShop(); }),
-      recharge: wareRow(box, 'Faster recharge', () => { buyRecharge(); refreshShop(); }),
-    };
-  }
-  refreshShop();
+// ---------- the shop: things you buy once, head starts, looks and two small boosts
+const ABILITIES = [
+  { id: 'wind', icon: 'heart', name: 'Second Wind', price: 3000, text: 'Once a run, a deadly blow leaves you at half health instead.' },
+  { id: 'dodge', icon: 'dodge', name: 'Better Dodge', price: 1500, text: 'Dodge is ready sooner (1.1 s → 0.8 s) and protects you longer.' },
+  { id: 'fourth', icon: 'weak', name: 'Fourth Choice', price: 2000, text: 'Mutation picks show 4 cards instead of 3.' },
+  { id: 'reroll', icon: 'clock', name: 'New Cards', price: 1500, text: 'Once at every mutation pick you may swap the cards.' },
+  { id: 'rare', icon: 'elite', name: 'Rare Mutations', price: 4000, text: 'Adds 4 powerful mutations that can turn up in your picks.' },
+];
+const STARTS = [
+  { id: 'start2', tier: 2, boss: 'boss_mandible', price: 800 },
+  { id: 'start3', tier: 3, boss: 'boss_weaver', price: 2000 },
+  { id: 'start4', tier: 4, boss: 'boss_ironback', price: 5000 },
+  { id: 'start5', tier: 5, boss: 'boss_tyrant', price: 12000 },
+];
+const ownedStarts = () => STARTS.filter(s => owns(s.id));
+function buyOnce(id, price) {
+  if (owns(id) || !spend(price)) return false;
+  SAVE.owned.push(id);
+  store.set('owned', SAVE.owned);
+  sfx('ready');
+  return true;
 }
-function refreshShop() {
+function shopHead(box, text, note) {
+  const h = document.createElement('div'); h.className = 'areahead'; h.textContent = text; box.appendChild(h);
+  if (!note) return;
+  const p = document.createElement('div'); p.className = 'huntbonus'; p.textContent = note; box.appendChild(p);
+}
+// one thing for sale: picture, name, what it does, and a button that says its state
+function shopRow(box, { key, icon, picture, name, text, label, off, act }) {
+  const row = document.createElement('div'); row.className = 'ware shopware';
+  if (picture) row.appendChild(picture); else row.insertAdjacentHTML('beforeend', huntIcon(icon));
+  const mid = document.createElement('div'), b = document.createElement('b'), em = document.createElement('em'), button = document.createElement('button');
+  b.textContent = name; em.textContent = text;
+  mid.append(b, em);
+  button.textContent = label; button.dataset.key = key;
+  button.classList.toggle('poor', !!off);
+  button.onclick = () => { if (act) act(); refreshShop(key); };
+  row.append(mid, button);
+  box.appendChild(row);
+}
+const forSale = (price) => ({ label: `${price} coins`, off: coinTotal() < price });
+function openShop() { refreshShop(); }
+function refreshShop(focus) {
+  const menu = $('menu'), scroll = menu.scrollTop, box = $('wares');
+  box.innerHTML = '';
   showCoins();
-  const p = shopRows.points, r = shopRows.recharge, n = SAVE.morePoints, k = SAVE.recharge;
-  p.level.textContent = `bought ${n}`;
-  p.effect.textContent = `+${n * 5}% points → +${(n + 1) * 5}%`;
-  priceButton(p.button, morePointsPrice());
-  r.level.textContent = pips(k);
-  r.effect.textContent = k < MAX_LEVEL ? `specials ${k * 8}% faster → ${(k + 1) * 8}%` : `specials ${k * 8}% faster`;
-  priceButton(r.button, k < MAX_LEVEL ? RECHARGE_PRICES[k] : null);
+  const back = store.get('refunded', 0);
+  if (back) shopHead(box, 'UPGRADES ARE SMALLER NOW', `The levels that were removed have been paid back: +${back} coins.`);
+
+  shopHead(box, 'ABILITIES', 'Bought once, yours for good');
+  for (const a of ABILITIES) {
+    shopRow(box, Object.assign({ key: a.id, icon: a.icon, name: a.name, text: a.text, act: () => buyOnce(a.id, a.price) },
+      owns(a.id) ? { label: 'Owned ✓' } : forSale(a.price)));
+  }
+
+  shopHead(box, 'HEAD STARTS', 'Beat a boss to unlock one, then begin runs at that morph with a mutation pick');
+  for (const s of STARTS) {
+    const beaten = bossesBeaten().includes(s.boss);
+    shopRow(box, Object.assign({
+      key: s.id, icon: 'morph', name: `Start at morph ${s.tier}`, act: () => beaten && buyOnce(s.id, s.price),
+      text: beaten ? 'Choose your creature when you press Play.' : `Locked: beat ${BEASTS[s.boss].name} first.`,
+    }, owns(s.id) ? { label: 'Owned ✓' } : beaten ? forSale(s.price) : { label: 'Locked', off: true }));
+  }
+
+  shopHead(box, 'LOOKS', 'Colours and markings for your own creatures');
+  for (const id of ['', ...Object.keys(LOOKS)]) {
+    const l = LOOKS[id], wearing = LOOK.id === id;
+    const have = !l || (l.hunts ? HUNTS[l.hunts].every(huntDone) : owns('look_' + id));
+    shopRow(box, Object.assign({
+      key: 'look_' + id, picture: lookPhoto(id), name: l ? l.name : 'Natural',
+      text: !l ? 'As nature made you.' : l.hunts ? `Won by finishing every hunt in ${AREAS[l.hunts].name === 'THE FOREST' ? 'the Forest' : 'the Home Wilds'}.`
+        : l.glow ? 'Dark, with markings that glow.' : 'A colour pattern.',
+      act: () => { if (have) wearLook(id); else if (l.price && buyOnce('look_' + id, l.price)) wearLook(id); },
+    }, wearing ? { label: 'Wearing ✓' } : have ? { label: 'Wear' } : l.price ? forSale(l.price) : { label: 'Locked', off: true }));
+  }
+
+  shopHead(box, 'SMALL BOOSTS', 'They work for every morph');
+  const n = SAVE.morePoints, k = SAVE.recharge;
+  shopRow(box, Object.assign({ key: 'points', icon: 'crumb', name: `More points (${n} of ${MAX_POINTS})`, act: buyMorePoints,
+    text: n < MAX_POINTS ? `+${n * 5}% points → +${(n + 1) * 5}%` : `+${n * 5}% points` },
+    n < MAX_POINTS ? forSale(morePointsPrice()) : { label: 'MAX' }));
+  const extra = 'a heavy blow charges faster';
+  shopRow(box, Object.assign({ key: 'recharge', icon: 'bolt', name: `Faster recharge (${k} of ${MAX_LEVEL})`, act: buyRecharge,
+    text: k >= MAX_LEVEL ? `Specials ${k * 8}% sooner, and ${extra}` : `Specials ${k * 8}% sooner → ${(k + 1) * 8}%${k === MAX_LEVEL - 1 ? ', and ' + extra : ''}` },
+    k < MAX_LEVEL ? forSale(RECHARGE_PRICES[k]) : { label: 'MAX' }));
+
+  if (focus !== undefined) {
+    menu.scrollTop = scroll;
+    if (pad.active) setPadFocus(box.querySelector(`button[data-key="${focus}"]`));
+  } else if (back) store.set('refunded', 0);
+}
+
+// ---------- the start of a run, when a head start is owned
+function buildStartChoices() {
+  const box = $('startchoices'), found = foundSet();
+  box.innerHTML = '';
+  const ids = ['workerAnt'];
+  for (const s of ownedStarts()) {
+    const all = Object.keys(SPECIES).filter(id => SPECIES[id].tier === s.tier), been = all.filter(id => found.has(id));
+    ids.push(...(been.length ? been : all));
+  }
+  for (const id of ids) {
+    const sp = statsOf(id), card = document.createElement('button');
+    card.appendChild(morphPhoto(id));
+    const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; card.appendChild(el); };
+    add('b', sp.name);
+    add('span', sp.tier === 1 ? 'The normal start' : `Morph ${sp.tier}  -  with a mutation pick`);
+    card.onclick = () => {
+      play();
+      if (id === 'workerAnt') return;
+      morphInto(id);
+      oweMutation();
+      openMutation();
+    };
+    box.appendChild(card);
+  }
+}
+// the Play button
+function startPressed() {
+  if (state === 'title' && ownedStarts().length) showView('start'); else play();
 }
 
 // ---- 099h_strong.js
@@ -7846,7 +7994,7 @@ function buildHunts() {
   for (const area in HUNTS) {
     const a = AREAS[area], list = HUNTS[area], known = area === 'home' || forestSeen(), done = list.filter(huntDone).length;
     add(box, 'div', known ? `${a.name}  -  ${done} of ${list.length} done` : `${a.name}  -  NOT EXPLORED YET`, 'areahead');
-    add(box, 'div', known ? `Finish them all: +${a.coins} coins and the ${a.lookName} look` : 'Explore the Forest to see its hunts', 'huntbonus');
+    add(box, 'div', known ? `Finish them all: +${a.coins} coins and the ${a.lookName} look (worn from the Shop)` : 'Explore the Forest to see its hunts', 'huntbonus');
     if (!known) continue;
     const now = activeHunts(area);
     for (const h of list) {
@@ -7860,32 +8008,6 @@ function buildHunts() {
       add(right, 'b', countText(h));
       add(right, 'span', finished ? 'paid' : `+${h.coins} coins`);
     }
-  }
-  // looks won by finishing an area
-  const won = Object.keys(AREAS).filter(a => HUNTS[a].every(huntDone));
-  if (!won.length) return;
-  add(box, 'div', 'YOUR LOOK', 'areahead');
-  const row = add(box, 'div', '', 'row');
-  row.style.gridColumn = '1/-1';
-  for (const [look, name] of [['', 'Natural'], ...won.map(a => [AREAS[a].look, AREAS[a].lookName])]) {
-    const b = add(row, 'button', name, store.get('look2', '') === look ? 'on' : '');
-    b.onclick = () => { store.set('look2', look); applyLook(); buildHunts(); };
-  }
-}
-
-// ---------- looks: a colour over your own body
-const LOOKS = { gold: { tint: new THREE.Color(2.6, 1.9, 0.35), color: new THREE.Color(0xd9a21c) }, emerald: { tint: new THREE.Color(0.45, 2.1, 1.15), color: new THREE.Color(0x14a05a) } };
-function applyLook() {
-  const look = LOOKS[store.get('look2', '')], worker = MORPH.worker;
-  if (!worker) return;
-  const mats = new Set();
-  const take = (o) => o.traverse(m => { if (m.material) mats.add(m.material); });
-  take(worker.root);
-  for (const l of worker.legs) for (const m of [l.femur, l.tibia, l.tarsus, l.knee]) take(m);
-  for (const m of mats) {
-    if (!m.userData.natural) m.userData.natural = m.color.clone();
-    m.color.copy(m.userData.natural);
-    if (look) m.color.lerp(look.color, 0.85);
   }
 }
 
@@ -7946,6 +8068,12 @@ const MUTATIONS = {
     line: (n) => `Heavy blow +${40 * n}% → +${40 * (n + 1)}% damage` },
   scavenger:  { name: 'Scavenger', max: 2, icon: 'bone', text: 'Food heals you more and is worth more points.',
     line: (n) => `Healing +${100 * n}% → +${100 * (n + 1)}%  ·  Points +${25 * n}% → +${25 * (n + 1)}%` },
+  // the rare ones, sold in the shop
+  titan:      { name: 'Titan Blood', max: 1, rare: true, icon: 'heart', text: 'Far more health.',
+    line: (n, s, base) => `Health ${s.hp} → ${num(s.hp + base.hp * 0.35)}` },
+  finisher:   { name: 'Finisher', max: 1, rare: true, icon: 'fang', text: 'Anything below a quarter of its health takes double damage.' },
+  counter:    { name: 'Counter Strike', max: 1, rare: true, icon: 'bolt', text: 'Your first bite after a dodge does double damage.' },
+  quake:      { name: 'Ground Slam', max: 1, rare: true, icon: 'hammer', text: 'Your heavy blow also hurts everything around you.' },
 };
 Object.assign(ICONS, {
   drop: '<path d="M12 3c4 6 6 8.500 6 12a6 6 0 01-12 0c0-3.500 2-6 6-12z"/>',
@@ -7968,7 +8096,7 @@ Object.assign(ICONS, {
 // your body with its mutations on
 function mutated(sp) {
   return Object.assign({}, sp, {
-    hp: Math.round(sp.hp * (1 - 0.25 * mut('glass'))),
+    hp: Math.round(sp.hp * (1 - 0.25 * mut('glass') + 0.35 * mut('titan'))),
     damage: Math.round(sp.damage * (1 + 0.4 * mut('glass')) * 10) / 10,
     speed: sp.speed * (1 - 0.1 * mut('plates')),
   });
@@ -7985,6 +8113,7 @@ const mutSpeed = () => cornered() ? 1 + 0.2 * mut('adrenaline') : 1;
 const mutRecharge = () => 1 - 0.2 * mut('recovery');
 let heavyNow = false;   // the bite being struck is a heavy one
 let ambushed = false;   // and the last one took its victim unawares
+let countered = -9;     // the dodge already paid back
 const pierces = () => heavyNow && mut('crush') > 0;
 // extra damage on one of your blows
 function mutDamage(c) {
@@ -7992,6 +8121,8 @@ function mutDamage(c) {
   ambushed = false;
   if (cornered()) k *= 1 + 0.3 * mut('adrenaline');
   if (heavyNow) k *= 1 + 0.4 * mut('crush');
+  if (mut('finisher') && c.hp < maxHp(c) * 0.25) k *= 2;
+  if (mut('counter') && U.time.value - P.dodgedAt < 1.5 && countered !== P.dodgedAt) { countered = P.dodgedAt; k *= 2; }
   if (mut('ambush') && !c.dead) {
     _mv.subVectors(P.pos, c.pos).normalize();
     if (c.foe !== 'player' || _mv.dot(c.fwd) < -0.3) { k *= 1 + 0.6 * mut('ambush'); ambushed = true; }
@@ -8049,13 +8180,28 @@ function spitAcid() {
   }
 }
 
+// the ground shakes all around a heavy blow
+function groundSlam() {
+  const range = 6 + extraSize() * 3;
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * TAU;
+    spray(V3(P.pos.x + Math.cos(a) * range * 0.6, P.pos.y + 0.2, P.pos.z + Math.sin(a) * range * 0.6), 0x8a6a40, 3, 5, true);
+  }
+  sfx('thud', P.pos, 1.5); LIFE.shake = Math.max(LIFE.shake, 0.3);
+  for (const c of LIFE.list.slice()) {
+    if (c.dead || BEASTS[c.kind].team === 'ally' || c.pos.distanceTo(P.pos) > range + BEASTS[c.kind].r) continue;
+    hurtBeast(c, P.sp.damage * 1.5, 'player', softPart(c));
+  }
+}
+
 // ---------- choosing
-const eligible = (id) => mut(id) < MUTATIONS[id].max && (!MUTATIONS[id].fits || MUTATIONS[id].fits(P.sp));
-// three to choose from; they stay the same until one is taken
+const eligible = (id) => mut(id) < MUTATIONS[id].max && (!MUTATIONS[id].fits || MUTATIONS[id].fits(P.sp))
+  && (!MUTATIONS[id].rare || owns('rare'));
+// three to choose from (four if bought); they stay the same until one is taken
 function mutOffer() {
   if (LIFE.offer && LIFE.offer.every(eligible)) return LIFE.offer;
   const pool = Object.keys(MUTATIONS).filter(eligible), offer = [];
-  while (offer.length < 3 && pool.length) offer.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
+  while (offer.length < (owns('fourth') ? 4 : 3) && pool.length) offer.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
   return LIFE.offer = offer;
 }
 function oweMutation() {
@@ -8063,7 +8209,7 @@ function oweMutation() {
 }
 function takeMutation(id) {
   LIFE.muts[id] = mut(id) + 1;
-  LIFE.offer = null;
+  LIFE.offer = null; LIFE.swapped = false;
   LIFE.picks = Math.max(0, LIFE.picks - 1);
   refreshStats();
   sfx('morph');
@@ -8084,7 +8230,8 @@ function buildMutationCards() {
     add('em', m.text);
     if (m.line) add('span', m.line(n, P.sp, base));
     if (m.cost) add('u', 'But: ' + m.cost.toLowerCase());
-    add('i', m.max === 1 ? 'One level only' : n ? `Level ${n} → ${n + 1} of ${m.max}` : `New  ·  up to level ${m.max}`);
+    add('i', m.rare ? 'RARE' : m.max === 1 ? 'One level only' : n ? `Level ${n} → ${n + 1} of ${m.max}` : `New  ·  up to level ${m.max}`);
+    if (m.rare) card.className = 'rare';
     card.onclick = () => {
       if (performance.now() - offerShownAt < 600 || LIFE.picks <= 0) return;   // a finger still on BITE must not choose
       takeMutation(id);
@@ -8092,6 +8239,13 @@ function buildMutationCards() {
     };
     box.appendChild(card);
   }
+  const swap = $('swapcards');
+  swap.classList.toggle('hidden', !owns('reroll') || LIFE.swapped);
+  swap.onclick = () => {
+    if (performance.now() - offerShownAt < 600) return;
+    LIFE.offer = null; LIFE.swapped = true;
+    showView('mutate');
+  };
 }
 // show the cards in a quiet moment: never in the middle of a swing, a boss fight or a fall
 function updateMutations(dt) {
@@ -8130,8 +8284,109 @@ function showMutIcons() {
   }
 }
 function clearMutations() {
-  LIFE.muts = {}; LIFE.picks = 0; LIFE.offer = null; LIFE.quiet = 0; LIFE.packAt = 0;
+  LIFE.muts = {}; LIFE.picks = 0; LIFE.offer = null; LIFE.swapped = false; LIFE.quiet = 0; LIFE.packAt = 0;
   showMutIcons();
+}
+
+// ---- 099l_looks.js
+// ============================================================ LOOKS: colour patterns and markings for your own creatures
+// Only your body wears them. All your materials share one set of values, so changing look is instant.
+const LOOKS = {
+  gold:     { name: 'Golden',   base: 0xd9a21c, mix: 0.9,  mark: 0xfff0a0, marks: 0.3,  hunts: 'home' },
+  emerald:  { name: 'Emerald',  base: 0x14a05a, mix: 0.9,  mark: 0x06361e, marks: 0.75, hunts: 'forest' },
+  crimson:  { name: 'Crimson',  base: 0xc0141a, mix: 0.9,  mark: 0x120303, marks: 0.85, price: 600 },
+  midnight: { name: 'Midnight', base: 0x182a5c, mix: 0.92, mark: 0x7ab0ff, marks: 0.75, price: 900 },
+  ivory:    { name: 'Ivory',    base: 0xe8e0c8, mix: 0.92, mark: 0x8a6a48, marks: 0.55, price: 1400 },
+  tiger:    { name: 'Tiger',    base: 0xf08010, mix: 0.95, mark: 0x0a0502, marks: 1,    price: 2000 },
+  ember:    { name: 'Ember',    base: 0x1c0b07, mix: 0.95, mark: 0xff6a10, marks: 1,    price: 3500, glow: 0xc84000 },
+  aurora:   { name: 'Aurora',   base: 0x07323a, mix: 0.95, mark: 0x50ffd8, marks: 1,    price: 5000, glow: 0x14a080 },
+};
+const LOOK = { id: store.get('look2', ''), color: new THREE.Color(), mix: 0 };
+const LOOKU = {
+  uLookBase: { value: new THREE.Vector4() }, uLookMark: { value: new THREE.Vector4() }, uLookGlow: { value: new THREE.Color(0) },
+};
+function lookPatch(mat) {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, LOOKU);
+    sh.vertexShader = 'varying vec3 vLookP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLookP = position;');
+    sh.fragmentShader = 'varying vec3 vLookP;\nuniform vec4 uLookBase;\nuniform vec4 uLookMark;\nuniform vec3 uLookGlow;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float lookBand = smoothstep(0.35, 0.65, sin(vLookP.z * 9.0 + sin(vLookP.x * 6.0) * 1.3));
+        float lookLum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        diffuseColor.rgb = mix(diffuseColor.rgb, uLookBase.rgb * min(1.25, 0.55 + lookLum * 4.0), uLookBase.a);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uLookMark.rgb, lookBand * uLookMark.a);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uLookGlow * lookBand;');
+  };
+  mat.customProgramCacheKey = () => 'look';
+  mat.needsUpdate = true;
+}
+function showLookValues(id) {
+  const l = LOOKS[id];
+  if (!l) { LOOKU.uLookBase.value.set(0, 0, 0, 0); LOOKU.uLookMark.value.set(0, 0, 0, 0); LOOKU.uLookGlow.value.setRGB(0, 0, 0); return; }
+  const base = new THREE.Color(l.base), mark = new THREE.Color(l.mark);
+  LOOKU.uLookBase.value.set(base.r, base.g, base.b, l.mix);
+  LOOKU.uLookMark.value.set(mark.r, mark.g, mark.b, l.marks);
+  LOOKU.uLookGlow.value.set(l.glow || 0);
+}
+// wear the chosen look
+function applyLook() {
+  LOOK.id = store.get('look2', '');
+  const l = LOOKS[LOOK.id];
+  LOOK.mix = l ? l.mix : 0;
+  if (l) LOOK.color.set(l.base);
+  showLookValues(LOOK.id);
+  const worker = MORPH.worker;
+  if (!worker || !l) return;
+  const take = (o) => o.traverse(m => {
+    // everything but the eyes
+    if (m.material && m.material.roughness > 0.1 && !m.material.userData.looked) { m.material.userData.looked = true; lookPatch(m.material); }
+  });
+  take(worker.root);
+  for (const leg of worker.legs) for (const m of [leg.femur, leg.tibia, leg.tarsus, leg.knee]) take(m);
+}
+const wearLook = (id) => { store.set('look2', id); applyLook(); };
+
+// your body is drawn from a batch of its own, so the wild ones keep their own colours
+function ownKey(base) {
+  const key = base + ':me';
+  if (!herd.meshes[key]) {
+    const from = herd.meshes[base], mat = from.material.clone();
+    lookPatch(mat);
+    const m = new THREE.InstancedMesh(from.geometry, mat, base === 'centiSeg' ? SEGS : 1);
+    m.setColorAt(0, new THREE.Color(1, 1, 1));
+    m.castShadow = from.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
+    scene.add(m);
+    herd.meshes[key] = m; herd.counts[key] = 0;
+  }
+  return key;
+}
+const _lc = new THREE.Color();
+const legColor = (c, color) => c.own ? _lc.copy(color).lerp(LOOK.color, LOOK.mix * 0.85) : color;
+
+// a picture of a soldier ant wearing each look, for the shop
+const lookPhotos = {};
+function lookPhoto(id) {
+  if (!lookPhotos.made) {
+    const studio = indexStudio();
+    for (const key of ['', ...Object.keys(LOOKS)]) {
+      const { group } = indexModel('soldier');
+      showLookValues(key);
+      for (const mesh of group.children) {
+        if (mesh.geometry !== segGeo) { mesh.material = mesh.material.clone(); lookPatch(mesh.material); continue; }
+        if (!key) continue;
+        const col = new THREE.Color(), to = new THREE.Color(LOOKS[key].base);
+        for (let i = 0; i < mesh.count; i++) { mesh.getColorAt(i, col); mesh.setColorAt(i, col.lerp(to, LOOKS[key].mix * 0.85)); }
+      }
+      lookPhotos[key] = shootModel(studio, group, []);
+    }
+    studio.r.dispose();
+    studio.r.forceContextLoss();
+    lookPhotos.made = true;
+    showLookValues(LOOK.id);
+  }
+  const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+  c.getContext('2d').drawImage(lookPhotos[id], 0, 0);
+  return c;
 }
 
 // ---- 09_ambient.js
@@ -9200,7 +9455,7 @@ function pollPad(dt) {
     navHeld = dir;
     if (hit(PAD.cross)) {
       if (padFocus && screen.contains(padFocus)) padFocus.click();
-      else if (view === 'home' && !$('play').disabled) play();
+      else if (view === 'home' && !$('play').disabled) startPressed();
     } else if (hit(PAD.circle) && view !== 'home') showView('home');
     else if ((hit(PAD.options) || (state === 'pause' && hit(PAD.circle))) && !$('play').disabled) play();
   }
@@ -9227,7 +9482,7 @@ function showView(name) {
   view = name;
   $('coins').textContent = 'COINS ' + coinTotal();
   clearPadFocus();
-  for (const v of ['home', 'morph', 'mutate', 'hunts', 'upgrade', 'shop', 'tree', 'index', 'help', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
+  for (const v of ['home', 'start', 'morph', 'mutate', 'hunts', 'upgrade', 'shop', 'tree', 'index', 'help', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
   if (name === 'tree') buildTree();
   if (name === 'upgrade') openUpgrades();
   if (name === 'shop') openShop();
@@ -9236,9 +9491,10 @@ function showView(name) {
   if (name === 'hunts') buildHunts();
   if (name === 'morph') buildMorphChoices();
   if (name === 'mutate') buildMutationCards();
+  if (name === 'start') buildStartChoices();
   $('mymuts').classList.toggle('hidden', state !== 'pause');
   $('mutnow').classList.toggle('hidden', !(state === 'pause' && LIFE.picks));
-  $('menu').classList.toggle('full', name === 'morph' || name === 'mutate');   // nothing of the game shows behind the cards
+  $('menu').classList.toggle('full', name === 'morph' || name === 'mutate' || name === 'start');   // nothing of the game shows behind the cards
   $('menu').scrollTop = 0;
 }
 
@@ -9294,7 +9550,7 @@ function wireUI() {
   $('freeze').onclick = () => { LIFE.frozen = !LIFE.frozen; $('freeze').textContent = 'Freeze creatures: ' + (LIFE.frozen ? 'on' : 'off'); };
   $('gpu').textContent = 'Graphics card in use: ' + (GPU_NAME || 'unknown');
   $('fullbtn').onclick = $('fullmenu').onclick = $('fullhud').onclick = toggleFullscreen;
-  $('play').onclick = play;
+  $('play').onclick = startPressed;
   $('morphnow').onclick = () => showView('morph');
   $('mutnow').onclick = () => showView('mutate');
   $('givemut').onclick = () => { play(); oweMutation(); openMutation(); };
@@ -9310,6 +9566,8 @@ function wireUI() {
   $('endrun').onclick = endRun;
   $('unlockall').onclick = () => { SAVE.unlockAll = !SAVE.unlockAll; $('unlockall').textContent = 'Unlock all upgrades: ' + (SAVE.unlockAll ? 'on' : 'off'); };
   $('givecoins').onclick = () => { store.set('coins', coinTotal() + 1000); showCoins(); };
+  $('richcoins').onclick = () => { store.set('coins', coinTotal() + 50000); showCoins(); };
+  $('beatbosses').onclick = () => { for (const b of BOSSES) { remember('bosses', b.kind); remember('bossMet', b.kind); } $('beatbosses').textContent = 'All bosses count as beaten'; };
   let sure = false;
   $('wipe').onclick = () => {
     if (sure) { resetProgress(); showCoins(); }
