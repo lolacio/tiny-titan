@@ -7177,13 +7177,12 @@ function refreshShop(focus) {
       owns(a.id) ? { label: 'Owned ✓' } : forSale(a.price)));
   }
 
-  shopHead(box, 'HEAD STARTS', 'Beat a boss to unlock one, then begin runs at that morph with a mutation pick');
+  shopHead(box, 'HEAD STARTS', 'Begin every run as a bigger morph, with a mutation pick');
   for (const s of STARTS) {
-    const beaten = bossesBeaten().includes(s.boss);
     shopRow(box, Object.assign({
-      key: s.id, icon: 'morph', name: `Start at morph ${s.tier}`, act: () => beaten && buyOnce(s.id, s.price),
-      text: beaten ? 'Choose your creature when you press Play.' : `Locked: beat ${BEASTS[s.boss].name} first.`,
-    }, owns(s.id) ? { label: 'Owned ✓' } : beaten ? forSale(s.price) : { label: 'Locked', off: true }));
+      key: s.id, icon: 'morph', name: `Start at morph ${s.tier}`, act: () => buyOnce(s.id, s.price),
+      text: 'Choose your creature when you press Play.',
+    }, owns(s.id) ? { label: 'Owned ✓' } : forSale(s.price)));
   }
 
   shopHead(box, 'LOOKS', 'Colours and markings for your own creatures');
@@ -7756,7 +7755,7 @@ function bossBeaten(c) {
   LIFE.boss = null;
   LIFE.shake = 0.6;
   store.set('coins', coinTotal() + b.repeat);
-  if (first) { remember('bosses', b.kind); toastQueue.unshift({ text: 'Head start unlocked: coming to the shop' }); }
+  if (first) remember('bosses', b.kind);
   toastNow(`${BEASTS[b.kind].name} is beaten  +${b.repeat} coins`);
 }
 // a heavy blow only checks a boss now and then
