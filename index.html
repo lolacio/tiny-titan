@@ -1139,7 +1139,9 @@ const BANK = { x: FOREST.x - 105, z: -60, r: 30 };
 const streamZ = (x) => 95 + Math.sin((x - FOREST.x) / 37) * 22;
 function forestHeight(x, z) {
   const dx = x - FOREST.x, dz = z - FOREST.z, d = Math.hypot(dx, dz);
-  let h = 1.8 + fbm2(x / 60, z / 60) * 2 + noise2(x / 11, z / 11) * 0.3;
+  // rolling ground: broad swells, hummocks round old roots, small lumps
+  let h = 2.2 + fbm2(x / 60, z / 60) * 3.6 + fbm2(x / 19 + 7, z / 19) * 1.3 + noise2(x / 6, z / 6) * 0.3;
+  h = Math.max(h, 0.35);
   // the old world's own ground, an eighth of the size
   if (d < 64) h = lerp(wildHeight(dx * 8, dz * 8) / 8, h, smooth(42, 64, d));
   const s = Math.abs(z - streamZ(x));
@@ -1228,6 +1230,11 @@ function forestColor(x, z, h, out) {
   const n = fbm2(x / 13, z / 13), m = fbm2(x / 41 + 9, z / 41);
   out.copy(GC.litter).lerp(GC.soil2, clamp(n + 0.5, 0, 1));
   out.lerp(GC.moss, smooth(0.05, 0.45, m) * 0.8);
+  out.lerp(GC.moss2, smooth(0.1, 0.45, noise2(x / 7, z / 7)) * 0.75);
+  out.multiplyScalar(1.18);
+  out.lerp(GC.litter, smooth(0.25, 0.55, noise2(x / 5 + 40, z / 5)) * 0.55);
+  // animal trails worn into the soil
+  out.lerp(GC.gravel, smooth(0.045, 0.01, Math.abs(noise2(x / 70 - 9, z / 70 + 4))) * 0.5);
   if (Math.abs(z - streamZ(x)) < 18) out.lerp(GC.mud, smooth(1.6, 0, h));
   if (Math.hypot(x - BANK.x, z - BANK.z) < BANK.r) out.lerp(GC.soil, 0.5);
   return out;
@@ -1258,6 +1265,7 @@ function blocked(x, z, pad) {
     if (heightAt(x, z) < -0.02) return true;
     if (segDist(x, z, FOREST.x + 54, -5, FOREST.x + 126, -35) < 8 + pad) return true;   // under the oak
     if (Math.hypot(x - FOREST.x - 30, z + 100) < 13 + pad) return true;
+    if (Math.hypot(x - ANCIENT.x, z - ANCIENT.z) < 19 + pad) return true;   // the great trunk
     return Math.hypot(x - FOREST.x, z - 62) < 5 + pad;
   }
   if (Math.hypot(x, z + 12) < 15 + pad) return true;
@@ -1762,24 +1770,25 @@ function buildChunk(cx, cz) {
         if (swept && x < 4096 && s < (SWEEP[name.slice(0, -1)] || 0)) continue;
         add(name, m);
         if (name === 'blade1' && r() < 0.45) {
-          const p = V3(0.12, 0.7, -0.06).applyMatrix4(m), ds = 0.35 + r() * 0.8;
+          const p = V3(0.12, 0.7, -0.06).applyMatrix4(m), ds = (0.35 + r() * 0.8) * (x0 > 4096 ? 0.2 : 1);
           dew.push(mat4(p.x, p.y + ds * 0.6, p.z, 0, 0, 0, ds, ds * 0.9, ds));
         }
       }
     }
   }
   scatterExtras(cx, cz, areas, add);
+  if (x0 > 4096) {   // the Forest: trees and the carpet of litter
+    scatterWoods(cx, cz, add);
+    ch.carpet = buildCarpet(cx, cz);
+    if (ch.carpet) ch.group.add(ch.carpet);
+  }
   // fallen dew drops on the ground
   for (let i = 0; i < 4; i++) {
     const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, s = (0.2 + r() * r() * 1.1) * (x0 > 4096 ? 0.2 : 1);
     if (!blocked(x, z, s)) dew.push(mat4(x, heightAt(x, z) + s * 0.65, z, 0, 0, 0, s, s * 0.78, s));
   }
   // out in the wild: now and then another giant tree trunk
-  if (midX > 4096) {
-    // the Forest is thick with trunks, kept off its landmarks and the stream
-    if (r() < 0.3 && area === 'woods' && Math.hypot(midX - FOREST.x, midZ) > 80 && Math.abs(midZ - streamZ(midX)) > 40)
-      addTree(ch.group, ch.colliders, midX + (r() - 0.5) * 20, midZ + (r() - 0.5) * 20, 4 + r() * 7, 0.5 + r() * 0.5, r);
-  } else if (Math.hypot(midX, midZ) > HOME_R + 40 && r() < 0.07) {
+  if (midX <= 4096 && Math.hypot(midX, midZ) > HOME_R + 40 && r() < 0.07) {
     addTree(ch.group, ch.colliders, midX + (r() - 0.5) * 20, midZ + (r() - 0.5) * 20, 14 + r() * 24, 0.8 + r() * 0.5, r);
   }
 
@@ -1802,12 +1811,13 @@ function dropChunk(key) {
   for (const c of ch.colliders) removeCollider(c);
   ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   ch.ground.geometry.dispose();
+  if (ch.carpet) ch.carpet.geometry.dispose();
   chunks.delete(key);
 }
 
 // keep chunks around (px, pz); builds at most `budget` this frame. returns how many are still waiting
 function updateChunks(px, pz, budget) {
-  const cx = Math.floor(px / CHUNK), cz = Math.floor(pz / CHUNK), R = QS.view, here = cx + ',' + cz + ',' + R;
+  const cx = Math.floor(px / CHUNK), cz = Math.floor(pz / CHUNK), R = viewReach(px), here = cx + ',' + cz + ',' + R;
   if (here !== chunkCentre) {
     chunkCentre = here;
     chunkQueue = [];
@@ -1832,10 +1842,11 @@ function updateChunks(px, pz, budget) {
     for (const m of ch.kinds) {
       const name = m.userData.kit, k = KIT[name];
       m.geometry = near ? k.geo : k.lo;
-      m.castShadow = near && k.cast;
-      m.visible = d <= (SHOW_RANGE[name] + QS.reach || 99);
+      m.castShadow = near && k.cast && !(ch.cx * CHUNK >= 4096 && WOOD_SOFT.has(name));
+      m.visible = ch.cx * CHUNK >= 4096 ? d <= (WOOD_RANGE[name] || 1) + (QS.reach > 1 ? 1 : 0) : d <= (SHOW_RANGE[name] + QS.reach || 99);
     }
     if (ch.dew) ch.dew.visible = near;
+    if (ch.carpet) ch.carpet.visible = d <= (QS.reach > 0 ? 2 : 1);
   }
   return chunkQueue.length;
 }
@@ -4773,7 +4784,7 @@ function applyDay() {
   skyU.uSun.value.copy(sun.color).multiplyScalar(1 - 0.85 * wet);
   DAY.night = mix('night');
   skyU.uNight.value = DAY.night; skyU.uWet.value = wet;
-  renderer.toneMappingExposure = mix('exp');
+  renderer.toneMappingExposure = mix('exp') * (inForest(P.pos) ? 1.3 - DAY.night * 0.15 : 1);   // under the trees the eye opens up
   if (scene.fog) { scene.fog.color.copy(skyU.uHaze.value); scene.fog.density = QS.fog * (1 + 0.35 * wet); }
   if (farGround) farGround.material.color.copy(skyU.uHaze.value).multiply(_ca.set(0x6b6a3e));
   const near = t < 0.5 ? na : nb;
@@ -7541,6 +7552,7 @@ function buildForest(oldColliders) {
     put(mergeKit(parts), MAT.twig, new THREE.Matrix4());
     if (r() < 0.7) { const p = curve.getPointAt(0.35 + r() * 0.3); kit('berry', p.x, p.z, 0.5 + r() * 0.4, r() * 6, { y: p.y - 0.4 }); }
   }
+  dressForest(group, put, kit, r);
   freeze(group);
 }
 
@@ -8389,6 +8401,456 @@ function lookPhoto(id) {
   return c;
 }
 
+// ---- 099m_woods.js
+// ============================================================ THE WOODS: what fills the Forest
+// Trees, undergrowth, a thick carpet of litter, a distant treeline and the places worth walking to.
+// 1 unit = 4 cm here. Trees and plants go through the normal chunk lists (see KIT), so they get near and
+// far shapes; the litter on the ground is welded into one mesh per chunk.
+
+const F0 = FOREST.x;
+const GLADE = { x: F0 - 40, z: -150, r: 32 }, RING = { x: F0 + 130, z: -110, r: 28 }, ANCIENT = { x: F0 - 30, z: 172, r: 42 };
+FOREST_PLACES.push(
+  { id: 'f_glade', name: 'Bluebell Glade', x: GLADE.x, z: GLADE.z, r: GLADE.r },
+  { id: 'f_ring', name: 'The Toadstool Ring', x: RING.x, z: RING.z, r: RING.r },
+  { id: 'f_ancient', name: 'The Ancient Oak', x: ANCIENT.x, z: ANCIENT.z, r: ANCIENT.r },
+);
+for (const p of FOREST_PLACES) placeById[p.id] = p;
+
+// ---------- what grows on each kind of forest ground: [kit, count per chunk, smallest, largest]
+Object.assign(RECIPES, {
+  woods: [['bracken', 11, 2.6, 6.5], ['fern', 2.2, 4, 9], ['bush', 2.6, 3, 8], ['berrybush', 0.5, 3, 6], ['bluebell', 9, 1.4, 3], ['foxglove', 1.2, 5, 10],
+    ['leaf0', 8, 1, 2.6], ['leaf1', 6, 1, 2.4], ['blade0', 7, 1.8, 5], ['blade1', 5, 1.5, 4], ['twig0', 4, 2, 8], ['twig1', 3, 2, 6], ['rock0', 3, 0.5, 2.6],
+    ['mossy', 26, 0.4, 2.2], ['mush0', 1.1, 0.8, 2.4], ['mush1', 2, 0.6, 2.2], ['mush2', 5, 0.4, 1.2], ['cone', 7, 0.5, 1.3], ['acorn', 7, 0.35, 0.7],
+    ['stump', 0.3, 2, 5], ['slog', 0.45, 0.7, 1.8], ['clover', 5, 0.6, 1.5], ['flower0', 1, 2, 4], ['tuft', 40, 0.4, 1.1]],
+  f_old: [['tuft', 260, 0.15, 0.5], ['crumb', 200, 0.02, 0.07], ['blade0', 30, 0.6, 1.6], ['clover', 10, 0.2, 0.5]],
+  f_stream: [['rock2', 10, 0.4, 3], ['rock0', 6, 0.5, 2], ['blade1', 24, 2.5, 7], ['blade0', 14, 2, 6], ['mossy', 70, 0.3, 1.8], ['bracken', 8, 3, 8], ['tuft', 70, 0.4, 1.2], ['flower1', 2, 2, 4]],
+  f_oak: [['leaf0', 12, 1, 2.6], ['leaf1', 8, 1, 2.4], ['mush0', 4, 0.8, 3], ['mush2', 9, 0.5, 1.6], ['bracken', 8, 3, 8], ['bush', 2, 3, 6], ['mossy', 40, 0.4, 2], ['acorn', 18, 0.4, 0.8], ['tuft', 40, 0.4, 1]],
+  f_boulders: [['rock0', 6, 1, 5], ['rock1', 8, 0.6, 3], ['rock2', 4, 2, 8], ['mossy', 60, 0.4, 2.4], ['bracken', 5, 3, 7], ['bluebell', 6, 1.2, 2.6], ['tuft', 50, 0.3, 0.9], ['crumb', 120, 0.05, 0.3]],
+  f_stump: [['mush0', 4, 1, 4], ['mush2', 10, 0.4, 1.2], ['fern', 3, 4, 9], ['bracken', 7, 3, 8], ['leaf0', 8, 1, 2.4], ['cone', 8, 0.5, 1.2], ['mossy', 30, 0.4, 1.8]],
+  f_bank: [['rock1', 5, 0.4, 1.8], ['blade2', 12, 1.5, 4], ['crumb', 160, 0.05, 0.3], ['twig1', 6, 1.5, 5], ['bracken', 5, 3, 7], ['bluebell', 5, 1.2, 2.4], ['mossy', 20, 0.3, 1.2]],
+  f_bramble: [['twig0', 14, 3, 9], ['twig1', 10, 2.5, 7], ['berry', 8, 0.3, 0.9], ['berrybush', 4, 3, 7], ['leaf2', 10, 1, 2], ['blade0', 5, 2, 5], ['bracken', 6, 3, 7]],
+  f_glade: [['bluebell', 210, 1.4, 3.2], ['foxglove', 4, 5, 10], ['bracken', 3, 3, 7], ['clover', 12, 0.6, 1.4], ['flower0', 4, 1.6, 3.4], ['tuft', 130, 0.4, 1.2], ['mossy', 20, 0.3, 1.2]],
+  f_ring: [['mush2', 12, 0.4, 1.4], ['mush1', 3, 0.6, 2], ['clover', 14, 0.6, 1.4], ['flower0', 3, 1.6, 3], ['tuft', 120, 0.3, 1], ['bracken', 2, 3, 6]],
+  f_ancient: [['bracken', 12, 4, 10], ['mush0', 3, 1, 3], ['mush1', 4, 0.8, 2.4], ['mossy', 90, 0.5, 3], ['acorn', 40, 0.4, 0.9], ['leaf0', 12, 1, 2.6], ['bluebell', 8, 1.4, 3], ['twig0', 4, 2, 8]],
+});
+Object.assign(SHOW_RANGE, { bluebell: 2, foxglove: 3, bracken: 3, cone: 2, acorn: 2, bush: 4, berrybush: 4, stump: 4, slog: 4 });
+
+// the trunks and crowns carry to the horizon; everything small is only drawn close by
+const WOOD_RANGE = { oak: 99, pine: 99, birch: 99, crown: 99, crownGold: 99, bough: 3, stump: 3, slog: 3, bush: 2, berrybush: 2, fern: 2, rock0: 3, rock1: 3, rock2: 3,
+  mush0: 3, mush1: 2, blade0: 2, blade1: 2, blade2: 2, foxglove: 2, bracken: 2, twig0: 2, twig1: 2, mossy: 2, leaf0: 1, leaf1: 1, leaf2: 1 };
+// too small for their shadows to be missed under a canopy
+const WOOD_SOFT = new Set(['blade0', 'blade1', 'blade2', 'mossy', 'leaf0', 'leaf1', 'leaf2', 'twig0', 'twig1', 'clover', 'mush2', 'flower0', 'flower1']);
+// a thick forest hides its own distance, so it is not loaded as far as the open ground
+const viewReach = (px) => px > 4096 ? Math.min(QS.view, 4) : QS.view;
+
+// ---------- shapes
+// a mass of leaves seen from far off: a few broad blades, both faces
+function farCrownGeo(seed) {
+  const s = sketch(), r = mulberry(seed), tones = [0x4a7422, 0x5c8a2a, 0x385c1a, 0x6c922e];
+  for (let i = 0; i < 12; i++) {
+    const a = r() * TAU, d = Math.sqrt(r()) * 0.38, x = Math.cos(a) * d, y = (r() - 0.5) * 0.4, z = Math.sin(a) * d, w = 0.16 + r() * 0.14, t = r() * TAU, tilt = (r() - 0.5) * 0.3;
+    const cx = Math.cos(t) * w, cz = Math.sin(t) * w, hex = tones[i % 4];
+    const p = [s.point(x - cx, y, z - cz, hex), s.point(x + cz * 0.7, y + tilt, z - cx * 0.7, hex), s.point(x + cx, y, z + cz, hex), s.point(x - cz * 0.7, y - tilt, z + cx * 0.7, hex)];
+    for (const [a2, b, c] of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) s.tri(p[a2], p[b], p[c]);
+  }
+  return s.geo();
+}
+// silver birch: pale bark with dark dashes
+function birchGeo(radial, rows) {
+  const pale = new THREE.Color(0xd8d4c4), grey = new THREE.Color(0x9a9686), dark = new THREE.Color(0x2a241c);
+  return paintGeo(trunkGeo(10, 220, radial, rows), (v, c) => {
+    c.copy(pale).lerp(grey, clamp(noise3(v.x * 0.3, v.y * 0.05, v.z * 0.3) + 0.4, 0, 1));
+    if (noise3(v.x * 0.22, v.y * 0.5, v.z * 0.22) > 0.22 || v.y < 8) c.lerp(dark, v.y < 8 ? 0.7 : 0.85);
+    return c;
+  });
+}
+// a conifer 100 tall: a straight trunk and ragged tiers of needles
+function pineGeo(radial, tiers) {
+  const parts = [trunkGeo(3.2, 102, Math.max(7, radial / 2 | 0), 6)];
+  for (let i = 0; i < tiers; i++) {
+    const t = i / tiers, y = 26 + t * 72, R = 25 * (1 - t * 0.82), tall = 96 / tiers;
+    parts.push(latheGeo([[0.01, y + tall * 1.5, 0x1e3a14], [R * 0.45, y + tall * 0.75, 0x2c5020], [R, y, 0x4a7028], [R * 0.5, y + tall * 0.22, 0x1a3010], [0.01, y + tall * 0.4, 0x142608]], radial, 0.22));
+  }
+  return mergeKit(parts);
+}
+function brackenGeo(seed) {
+  const s = sketch(), r = mulberry(seed);
+  for (let f = 0; f < 7; f++) {
+    const a = f / 7 * TAU + r() * 0.6, h = 0.6 + r() * 0.45, reach = 0.55 + r() * 0.35, ca = Math.cos(a), sa = Math.sin(a), shade = 0.8 + r() * 0.4;
+    const at = (t) => [ca * reach * t, h * Math.sin(t * Math.PI * 0.72), sa * reach * t];
+    for (let i = 0; i < 15; i++) {
+      const t = i / 15, [x, y, z] = at(t), [nx, ny, nz] = at(t + 1 / 15), wide = 0.16 * (1 - t * 0.8);
+      s.tri(s.point(x - sa * 0.008, y, z + ca * 0.008, 0x4f6a1e, shade), s.point(x + sa * 0.008, y, z - ca * 0.008, 0x4f6a1e, shade), s.point(nx, ny, nz, 0x5c7c22, shade));
+      for (const side of [-1, 1]) {
+        const tipX = x - sa * wide * side + ca * 0.05, tipZ = z + ca * wide * side + sa * 0.05;
+        s.tri(s.point(x, y, z, 0x3f661a, shade), s.point(tipX, y - 0.025, tipZ, 0x7aa22e, shade), s.point(lerp(x, nx, 0.65), lerp(y, ny, 0.65), lerp(z, nz, 0.65), 0x558022, shade));
+      }
+    }
+  }
+  return s.geo();
+}
+// hanging bells on arching stems, about one unit tall
+function bellsGeo(seed, stems, bells, color, tip, tall) {
+  const s = sketch(), r = mulberry(seed);
+  for (let k = 0; k < stems; k++) {
+    const ox = (r() - 0.5) * 0.4, oz = (r() - 0.5) * 0.4, a = r() * TAU, h = tall * (0.75 + r() * 0.25), ca = Math.cos(a), sa = Math.sin(a);
+    const bend = stems > 1 ? 0.28 : 0.07;
+    stem(s, ox, oz, ox + ca * bend * 0.4, h, oz + sa * bend * 0.4, 0.012, 0x4a7024);
+    for (let i = 0; i < bells; i++) {
+      const t = i / bells, y = h * (1 - t * (stems > 1 ? 0.35 : 0.55)), out = bend * (0.9 - t * 0.5) + (r() - 0.5) * 0.06, turn = a + (r() - 0.5) * (stems > 1 ? 1 : 5);
+      const x = ox + Math.cos(turn) * out, z = oz + Math.sin(turn) * out, wide = (stems > 1 ? 0.038 : 0.05) * (0.6 + t * 0.6), long = wide * 2.2;
+      const top = s.point(x, y, z, color, 0.7), ring = [];
+      for (let j = 0; j < 5; j++) { const b = j / 5 * TAU; ring.push(s.point(x + Math.cos(b) * wide, y - long, z + Math.sin(b) * wide, j % 2 ? color : tip)); }
+      for (let j = 0; j < 5; j++) s.tri(top, ring[(j + 1) % 5], ring[j]);
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = r() * TAU, len = 0.3 + r() * 0.3, wx = -Math.sin(a) * 0.045, wz = Math.cos(a) * 0.045, mx = Math.cos(a) * len * 0.5, mz = Math.sin(a) * len * 0.5;
+    const b = s.point(0, 0, 0, 0x2f5418), l = s.point(mx + wx, len * 0.45, mz + wz, 0x4f7e24), t = s.point(Math.cos(a) * len, len * 0.32, Math.sin(a) * len, 0x6a9a30), q = s.point(mx - wx, len * 0.45, mz - wz, 0x4f7e24);
+    s.tri(b, l, t); s.tri(b, t, q);
+  }
+  return s.geo();
+}
+// a leafy shrub about one across, with or without berries
+function bushGeo(seed, berries) {
+  const r = mulberry(seed), parts = [];
+  for (let i = 0; i < 6; i++) {
+    const g = KIT.clump.geo.clone(), k = 0.55 + r() * 0.3;
+    g.scale(k, k, k); g.rotateY(r() * TAU);
+    const a = r() * TAU, d = r() * 0.3;
+    g.translate(Math.cos(a) * d, 0.2 + r() * 0.45, Math.sin(a) * d);
+    parts.push(g);
+  }
+  if (berries) for (let i = 0; i < 26; i++) {
+    const b = rockGeo(50 + i % 5, 1, 0.03, 0.95, i % 3 ? 0xb8141c : 0x5a1040), a = r() * TAU, y = 0.2 + r() * 0.6, d = 0.38 + r() * 0.16;
+    b.scale(0.04, 0.04, 0.04); b.translate(Math.cos(a) * d, y, Math.sin(a) * d);
+    parts.push(b);
+  }
+  return mergeKit(parts);
+}
+function pineConeGeo(radial) {
+  const profile = [[0.01, 0, 0x2a160a]];
+  for (let i = 0; i < 7; i++) {
+    const y = 0.06 + i * 0.13, R = 0.42 * Math.sin((i + 1) / 8.4 * Math.PI) + 0.04;
+    profile.push([R, y, 0x8a5a2a], [R * 0.66, y + 0.07, 0x3a2008]);
+  }
+  profile.push([0.01, 1, 0x4a2c10]);
+  return latheGeo(profile, radial, 0.2);
+}
+const acornGeo = (radial) => mergeKit([
+  latheGeo([[0.01, 0, 0x6a3c10], [0.3, 0.12, 0x9a6a20], [0.36, 0.4, 0xb8862c], [0.32, 0.62, 0x8a5a18], [0.01, 0.66, 0x6a3c10]], radial, 0),
+  latheGeo([[0.01, 0.55, 0x3a2810], [0.42, 0.62, 0x6a5228], [0.34, 0.82, 0x4a3818], [0.07, 0.9, 0x3a2810], [0.01, 1.05, 0x3a2810]], radial, 0.05),
+]);
+const stumpGeo = (radial) => latheGeo([[1.45, -0.1, 0x241a10], [1.08, 0.18, 0x4a3624], [0.92, 0.6, 0x56402a], [0.96, 0.96, 0x44601c], [0.84, 1.0, 0xa8845a],
+  [0.62, 0.99, 0x7a5a36], [0.48, 1.01, 0xb08c60], [0.26, 0.99, 0x7a5a36], [0.01, 1.0, 0x5a3c20]], radial, 0.12);
+
+function buildWoodsKit() {
+  const k = (geo, lo, mat, solid, opts = {}) => ({ geo, lo, mat, solid, thin: !!opts.thin, cast: opts.cast !== false, girth: opts.girth });
+  const bark = trunkGeo(10, 220, 22, 22);
+  KIT.oak = k(bark, trunkGeo(10, 220, 9, 7), MAT.barkV, true);
+  KIT.birch = k(birchGeo(18, 60), birchGeo(8, 16), MAT.twig, true);
+  KIT.pine = k(pineGeo(18, 9), pineGeo(9, 5), MAT.cushion, true);
+  const bough = tubeGeo(new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0.35, 0.09, 0), V3(0.7, 0.13, 0), V3(1, 0.27, 0)]), 14, 8, (t) => 0.06 * (1 - t * 0.75), 1, (t, c) => c.set(0x4a3828));
+  KIT.bough = k(bough, bough, MAT.barkH, true, { cast: false });
+  KIT.crown = k(KIT.clump.geo, farCrownGeo(3), MAT.canopy, false, { cast: false });
+  const gold = KIT.clump.geo.clone(), col = gold.attributes.color;
+  for (let i = 0; i < col.count; i++) col.setXYZ(i, col.getX(i) * 1.9, col.getY(i) * 1.25, col.getZ(i) * 0.7);
+  const goldFar = farCrownGeo(9), colFar = goldFar.attributes.color;
+  for (let i = 0; i < colFar.count; i++) colFar.setXYZ(i, colFar.getX(i) * 1.9, colFar.getY(i) * 1.25, colFar.getZ(i) * 0.7);
+  KIT.crownGold = k(gold, goldFar, MAT.canopy, false, { cast: false });
+  const plant = (geo) => k(geo, geo, MAT.tuft, false, { cast: false });
+  KIT.bracken = plant(brackenGeo(21));
+  KIT.bluebell = plant(bellsGeo(31, 5, 6, 0x4a55d8, 0x8a96f4, 1));
+  KIT.foxglove = plant(bellsGeo(37, 1, 22, 0xc83c8c, 0xf09ac8, 1.1));
+  KIT.bush = k(bushGeo(71, false), farCrownGeo(15).translate(0, 0.45, 0), MAT.leaf, false);
+  KIT.berrybush = k(bushGeo(73, true), farCrownGeo(17).translate(0, 0.45, 0), MAT.leaf, false);
+  KIT.cone = k(pineConeGeo(14), pineConeGeo(7), MAT.twig, false, { cast: false });
+  KIT.acorn = k(acornGeo(14), acornGeo(7), MAT.fungus, false, { cast: false });
+  KIT.stump = k(stumpGeo(28), stumpGeo(12), MAT.twig, true);
+  const slog = logGeo(10, 1.2, 0.7);
+  KIT.slog = k(slog, slog, MAT.barkH, true);
+  MAT.carpet = patch(stdMat({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), { key: 'carpet', dapple: true, trans: 0.22 });
+  buildCarpetPieces();
+}
+
+// ---------- the trees of each chunk
+const CLEARINGS = [[F0, 0, 82], [F0 - 90, 38, 36], [F0 + 30, -100, 28], [F0 - 105, -60, 32], [F0 + 110, 68, 32], [F0 + 90, -20, 46], [F0, 62, 16],
+  [GLADE.x, GLADE.z, GLADE.r], [RING.x, RING.z, RING.r], [ANCIENT.x, ANCIENT.z, ANCIENT.r]];
+const treeFits = (x, z) => Math.abs(z - streamZ(x)) > 17 && !CLEARINGS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
+
+function scatterWoods(cx, cz, add) {
+  const r = mulberry((Math.imul(cx, 49979687) ^ Math.imul(cz, 86028157) ^ (SEED + 131)) >>> 0);
+  const x0 = cx * CHUNK, z0 = cz * CHUNK;
+  const crown = (kind, x, y, z, s) => add(kind, mat4(x, y, z, (r() - 0.5) * 0.5, r() * TAU, (r() - 0.5) * 0.5, s, s * 0.72, s));
+  const boughs = (x, z, base, R, H, kind, n) => {
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + r(), h = base + H * (0.3 + i / n * 0.5), len = R * 2 + 8 + r() * 14, bx = Math.cos(a), bz = -Math.sin(a);
+      add('bough', mat4(x + bx * R * 0.6, h, z + bz * R * 0.6, 0, a, 0, len, len, len));
+      crown(kind, x + bx * len, h + len * 0.25, z + bz * len, 11 + r() * 12);
+      crown(kind, x + bx * len * 0.65 + (r() - 0.5) * 9, h + len * 0.2 + (r() - 0.3) * 9, z + bz * len * 0.65 + (r() - 0.5) * 9, 9 + r() * 10);
+    }
+  };
+  // a loose grid so the trunks never crowd or leave a hole
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    const x = x0 + (i + 0.15 + r() * 0.7) * CHUNK / 2, z = z0 + (j + 0.15 + r() * 0.7) * CHUNK / 2, roll = r(), size = r(), turn = r() * TAU;
+    if (!treeFits(x, z)) continue;
+    const y = heightAt(x, z) - 1;
+    if (roll < 0.34) {
+      const R = 3 + size * size * 5.5, H = 90 + size * 120;
+      add('oak', mat4(x, y, z, 0, turn, 0, R / 10, H / 220, R / 10));
+      boughs(x, z, y, R, H, r() < 0.12 ? 'crownGold' : 'crown', 5);
+      for (let k = 0; k < 6; k++) crown('crown', x + (r() - 0.5) * 34, y + H * (0.82 + r() * 0.3), z + (r() - 0.5) * 34, 18 + r() * 18);
+    } else if (roll < 0.58) {
+      const R = 2 + size * 2.2, H = 70 + size * 90;
+      add('pine', mat4(x, y, z, 0, turn, 0, R / 3.2 * 0.9, H / 100, R / 3.2 * 0.9));
+    } else if (roll < 0.76) {
+      const R = 1.3 + size * 1.6, H = 80 + size * 80;
+      add('birch', mat4(x, y, z, (r() - 0.5) * 0.08, turn, (r() - 0.5) * 0.08, R / 10, H / 220, R / 10));
+      for (let k = 0; k < 8; k++) crown('crownGold', x + (r() - 0.5) * 20, y + H * (0.55 + r() * 0.48), z + (r() - 0.5) * 20, 8 + r() * 9);
+    } else if (roll < 0.9) {
+      // young growth: a little stand of saplings
+      for (let k = 0; k < 4; k++) {
+        const px = x + (r() - 0.5) * 18, pz = z + (r() - 0.5) * 18, R = 0.3 + r() * 0.45, H = 10 + r() * 22;
+        if (!treeFits(px, pz)) continue;
+        const py = heightAt(px, pz) - 0.5;
+        add('birch', mat4(px, py, pz, (r() - 0.5) * 0.2, r() * TAU, (r() - 0.5) * 0.2, R / 10, H / 220, R / 10));
+        for (let m = 0; m < 3; m++) crown('crown', px + (r() - 0.5) * 4, py + H * (0.65 + m * 0.16), pz + (r() - 0.5) * 4, 3.5 + r() * 3.5);
+      }
+    }
+  }
+}
+
+// ---------- the carpet: fallen leaves, grass, needles, pebbles, twigs and small flowers
+let carpetPieces = null;
+function carpetPiece(geo) {
+  const g = geo.index ? geo : geo.clone();
+  if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const n = g.attributes.position.count;
+  return {
+    n, pos: g.attributes.position.array, nor: g.attributes.normal.array,
+    col: g.attributes.color ? g.attributes.color.array : new Float32Array(n * 3).fill(1), idx: g.index.array,
+  };
+}
+function fallenLeafGeo(seed) {
+  const s = sketch(), r = mulberry(seed), mid = s.point(0, 0.02, 0, 0xffffff, 0.8), ring = [], N = 9;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * TAU, x = Math.cos(a), z = Math.sin(a) * 0.55, jag = i % 2 ? 0.8 : 1 + r() * 0.15;
+    ring.push(s.point(x * 0.5 * jag, 0.05 + Math.abs(x) * 0.07 * r(), z * 0.5 * jag, 0xffffff, 0.9 + r() * 0.25));
+  }
+  for (let i = 0; i < N; i++) s.tri(mid, ring[(i + 1) % N], ring[i]);
+  return s.geo();
+}
+function needlesGeo() {
+  const s = sketch(), r = mulberry(83);
+  for (let i = 0; i < 9; i++) {
+    const a = r() * TAU, x = (r() - 0.5) * 0.7, z = (r() - 0.5) * 0.7, dx = Math.cos(a) * 0.4, dz = Math.sin(a) * 0.4, y = 0.03 + r() * 0.05;
+    s.tri(s.point(x - dz * 0.05, y, z + dx * 0.05, 0xffffff), s.point(x + dz * 0.05, y, z - dx * 0.05, 0xffffff), s.point(x + dx, y + 0.03, z + dz, 0xffffff, 1.2));
+  }
+  return s.geo();
+}
+function buildCarpetPieces() {
+  const stick = new THREE.CylinderGeometry(0.025, 0.04, 1, 3, 3, true);
+  stick.rotateZ(Math.PI / 2);
+  const bend = stick.attributes.position;
+  for (let i = 0; i < bend.count; i++) bend.setZ(i, bend.getZ(i) + Math.sin(bend.getX(i) * 5) * 0.06);
+  stick.translate(0, 0.05, 0);
+  const pebble = new THREE.OctahedronGeometry(1, 1);
+  pebble.scale(1, 0.55, 0.8);
+  carpetPieces = {
+    leaf: [carpetPiece(fallenLeafGeo(3)), carpetPiece(fallenLeafGeo(11))],
+    tuft: [carpetPiece(tuftGeo()), carpetPiece(clumpGrassGeo())],
+    weed: [carpetPiece(weedGeo(9))],
+    bloom: [carpetPiece(bloomGeo(0xf4f1e6, 0xe8b312, 3)), carpetPiece(bloomGeo(0xf6cc1e, 0xc9820c, 4)), carpetPiece(bloomGeo(0x8a6ad8, 0xf2e6a0, 6))],
+    needle: [carpetPiece(needlesGeo())],
+    stick: [carpetPiece(stick)],
+    pebble: [carpetPiece(pebble)],
+  };
+}
+// [piece, how many per chunk, smallest, largest, colours (empty: its own), how far it sinks]
+const CARPET = [
+  ['leaf', 560, 0.35, 1.15, [0x7a4e18, 0x5e340e, 0x86682a, 0x48280c, 0x6e3e14, 0x565018, 0x3e2610], 0.02],
+  ['tuft', 170, 0.5, 1.5, null, 0.06],
+  ['weed', 16, 0.5, 1.6, null, 0.03],
+  ['bloom', 10, 0.5, 1.3, null, 0.04],
+  ['needle', 90, 0.7, 1.7, [0x8a5a22, 0x6a4214, 0x9a7a30], 0],
+  ['stick', 80, 0.7, 3.2, [0x3a2812, 0x56401e, 0x2a1c0a], 0],
+  ['pebble', 120, 0.07, 0.4, [0x7a7468, 0x56504a, 0x8a7a60], 0.04],
+];
+function buildCarpet(cx, cz) {
+  const r = mulberry((Math.imul(cx, 15485863) ^ Math.imul(cz, 32452843) ^ (SEED + 211)) >>> 0);
+  const x0 = cx * CHUNK, z0 = cz * CHUNK, many = clamp(QS.decor, 0.45, 1.3), places = [], tint = new THREE.Color();
+  let verts = 0, tris = 0;
+  for (const [name, count, lo, hi, colors, sink] of CARPET) {
+    const variants = carpetPieces[name], n = Math.round(count * many);
+    // grass and flowers come up in patches
+    const patchy = name === 'tuft' || name === 'bloom';
+    let px = 0, pz = 0;
+    for (let i = 0; i < n; i++) {
+      if (!patchy || i % 7 === 0) { px = x0 + r() * CHUNK; pz = z0 + r() * CHUNK; }
+      const x = patchy ? px + (r() - 0.5) * 7 : px, z = patchy ? pz + (r() - 0.5) * 7 : pz;
+      const size = lo + (hi - lo) * Math.pow(r(), 1.6), turn = r() * TAU, piece = variants[r() * variants.length | 0], shade = 0.75 + r() * 0.5;
+      const color = colors ? colors[r() * colors.length | 0] : 0xffffff;
+      if (Math.hypot(x - F0, z - FOREST.z) < 46) continue;   // the old ground has its own tiny litter
+      const y = heightAt(x, z);
+      if (y < 0.05) continue;
+      tint.set(color);
+      places.push({ piece, x, y: y - sink, z, size, c: Math.cos(turn), s: Math.sin(turn), r: tint.r * shade, g: tint.g * shade, b: tint.b * shade });
+      verts += piece.n; tris += piece.idx.length;
+    }
+  }
+  if (!verts) return null;
+  const pos = new Float32Array(verts * 3), nor = new Float32Array(verts * 3), col = new Float32Array(verts * 3), idx = new Uint32Array(tris);
+  let v = 0, t = 0;
+  for (const q of places) {
+    const p = q.piece;
+    for (let i = 0; i < p.idx.length; i++) idx[t++] = p.idx[i] + v;
+    for (let i = 0; i < p.n; i++, v++) {
+      const k = i * 3, o = v * 3, lx = p.pos[k] * q.size, lz = p.pos[k + 2] * q.size;
+      pos[o] = q.x + lx * q.c + lz * q.s; pos[o + 1] = q.y + p.pos[k + 1] * q.size; pos[o + 2] = q.z - lx * q.s + lz * q.c;
+      nor[o] = p.nor[k] * q.c + p.nor[k + 2] * q.s; nor[o + 1] = p.nor[k + 1]; nor[o + 2] = -p.nor[k] * q.s + p.nor[k + 2] * q.c;
+      col[o] = p.col[k] * q.r; col[o + 1] = p.col[k + 1] * q.g; col[o + 2] = p.col[k + 2] * q.b;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(verts * 2), 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, MAT.carpet);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// ---------- the places
+function dressForest(group, put, kit, r) {
+  const identity = new THREE.Matrix4();
+  // repeated things are gathered and drawn in one go each
+  const batches = [];
+  const batch = (geo, mat) => { const list = []; batches.push({ geo, mat, list }); return list; };
+  // the stream: lily pads, reed mace and a line of stepping stones
+  const pad = new THREE.CircleGeometry(1, 20, 0.35, TAU - 0.35);
+  pad.rotateX(-Math.PI / 2);
+  paintGeo(pad, (v, c) => c.set(0x3f7a22).multiplyScalar(0.75 + Math.hypot(v.x, v.z) * 0.5));
+  const lily = bloomGeo(0xfff4f4, 0xf0c010, 91);
+  const mace = mergeKit([
+    tubeGeo(new THREE.CatmullRomCurve3([V3(0, -0.1, 0), V3(0.02, 0.5, 0), V3(0.03, 1, 0)]), 6, 6, () => 0.012, 1, (t, c) => c.set(0x6a8a30)),
+    latheGeo([[0.001, 0.7, 0x3a1c08], [0.04, 0.73, 0x6a3410], [0.04, 0.92, 0x5a2c0c], [0.001, 0.95, 0x3a1c08]], 10, 0),
+  ]);
+  const pads = batch(pad, MAT.leaf), lilies = batch(lily, MAT.petal), maces = batch(mace, MAT.petal);
+  for (let i = 0; i < 150; i++) {
+    const x = F0 + (r() - 0.5) * 420, z = streamZ(x) + (r() - 0.5) * 9, s = 0.5 + r() * 1.4;
+    pads.push(mat4(x, 0.04, z, 0, r() * TAU, 0, s, 1, s));
+    if (i % 9 === 0) lilies.push(mat4(x + 0.3, -0.3, z, 0, r() * TAU, 0, 1.4, 0.9, 1.4));
+  }
+  for (let i = 0; i < 260; i++) {
+    const x = F0 + (r() - 0.5) * 420, z = streamZ(x) + (r() < 0.5 ? -1 : 1) * (5.5 + r() * 5), s = 3 + r() * 6;
+    maces.push(mat4(x, heightAt(x, z) - 0.2, z, (r() - 0.5) * 0.15, r() * TAU, (r() - 0.5) * 0.15, s, s, s));
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = F0 - 14 + (r() - 0.5) * 2.5, z = streamZ(x) - 10 + i * 2.6;
+    kit('rock2', x, z, 1.5 + r() * 0.5, r() * 6, { y: -0.45 });
+  }
+
+  // the toadstool ring
+  for (let i = 0; i < 20; i++) {
+    const a = i / 20 * TAU + r() * 0.1, x = RING.x + Math.cos(a) * 15, z = RING.z + Math.sin(a) * 15, s = 3 + r() * 4;
+    kit(i % 7 === 3 ? 'mush1' : 'mush0', x, z, s, r() * 6, { rz: (r() - 0.5) * 0.18, sink: 0.2 });
+    for (let k = 0; k < 3; k++) kit('mush2', x + (r() - 0.5) * 5, z + (r() - 0.5) * 5, 0.8 + r() * 1.4, r() * 6, { sink: 0.1 });
+  }
+  kit('rock1', RING.x, RING.z, 4, 1, { sink: 1.2 });
+
+  // the glade: a fallen log across a sea of bluebells
+  put(logGeo(34, 3, 1.9), MAT.barkH, mat4(GLADE.x + 6, heightAt(GLADE.x + 6, GLADE.z) + 1.4, GLADE.z - 4, 0, 1.1, 0, 1, 1, 1));
+  for (let i = 0; i < 6; i++) kit('mossy', GLADE.x + 6 + (r() - 0.5) * 22, GLADE.z - 4 + (r() - 0.5) * 22, 1.5 + r() * 2, r() * 6, {});
+
+  // the ancient oak: a trunk you could walk round for a long while, with roots you can climb
+  const ax = ANCIENT.x, az = ANCIENT.z, ay = heightAt(ax, az) - 2, R = 15;
+  put(trunkGeo(R, 360, 64, 54), MAT.barkV, mat4(ax, ay, az, 0, 0.7, 0, 1, 1, 1));
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * TAU + r() * 0.4, len = 16 + r() * 16;
+    const pts = [0, 0.3, 0.65, 1].map((t) => {
+      const d = R * 0.75 + len * t, x = ax + Math.cos(a + t * (r() - 0.5)) * d, z = az + Math.sin(a + t * (r() - 0.5)) * d;
+      return V3(x, heightAt(x, z) + (1 - t) * (1 - t) * 9 - t * 0.8, z);
+    });
+    put(tubeGeo(new THREE.CatmullRomCurve3(pts), 24, 12, (t) => 3.2 * (1 - t * 0.82), 1, (t, c) => c.set(0x4a3828)), MAT.barkH, identity);
+  }
+  const shelf = latheGeo([[0.001, -0.14, 0xe6d3a8], [0.7, -0.1, 0xd9bd88], [1, 0.02, 0xf0e2bc], [0.8, 0.12, 0xd8862c], [0.4, 0.2, 0xa85a1e], [0.001, 0.24, 0x7a3e16]], 26, 0.12);
+  for (let i = 0; i < 16; i++) {
+    const a = r() * TAU, y = ay + 7 + r() * 34, s = 2 + r() * 3.4;
+    put(shelf, MAT.fungus, mat4(ax + Math.cos(a) * (R * 1.02), y, az + Math.sin(a) * (R * 1.02), 0, r() * 6, 0, s, s * 0.9, s));
+  }
+  const crowns = batch(KIT.crown.geo, MAT.canopy);
+  for (let i = 0; i < 90; i++) {
+    const a = r() * TAU, d = 20 + r() * 85, s = 30 + r() * 30;
+    crowns.push(mat4(ax + Math.cos(a) * d, ay + 110 + r() * 90 - d * 0.35, az + Math.sin(a) * d, (r() - 0.5) * 0.4, r() * TAU, (r() - 0.5) * 0.4, s, s * 0.7, s));
+  }
+  for (const b of batches) group.add(instancedMesh(b.geo, b.mat, b.list, false));
+}
+
+// ---------- the far treeline, so the Forest never ends in a bare edge
+let treeline = null;
+function treelineTexture(seed, tone, lift) {
+  const tex = canvasTex(1024, 256, (g, w, h) => {
+    const r = mulberry(seed), shade = (k) => `rgb(${tone.map(v => Math.min(255, v * k) | 0)})`;
+    g.clearRect(0, 0, w, h);
+    // drawn twice where it crosses the edge, so it joins up all the way round
+    const both = (x, draw) => { draw(x); if (x < 90) draw(x + w); if (x > w - 90) draw(x - w); };
+    for (let i = 0; i < 70; i++) {
+      const x = r() * w, wide = 4 + r() * 13, k = 0.45 + r() * 0.5;
+      both(x, (px) => { g.fillStyle = shade(k); g.fillRect(px - wide / 2, h * 0.28, wide, h); });
+    }
+    for (let i = 0; i < 46; i++) {
+      const x = r() * w, base = h * (0.62 + r() * 0.2), tall = h * (0.28 + r() * 0.34) * lift, wide = 18 + r() * 28, k = 0.6 + r() * 0.55;
+      both(x, (px) => {
+        g.fillStyle = shade(k);
+        for (let t = 0; t < 6; t++) {
+          const y = base - tall * t / 6, s = wide * (1 - t / 7);
+          g.beginPath(); g.moveTo(px - s, y); g.lineTo(px, y - tall / 3.4); g.lineTo(px + s, y); g.fill();
+        }
+      });
+    }
+    for (let i = 0; i < 520; i++) {
+      const x = r() * w, y = h * (0.42 + r() * 0.36) - (r() < 0.14 ? h * 0.2 * lift : 0), s = 7 + r() * 17, k = 0.55 + r() * 0.7;
+      both(x, (px) => { g.fillStyle = shade(k); g.beginPath(); g.ellipse(px, y, s, s * 0.7, 0, 0, TAU); g.fill(); });
+    }
+    for (let i = 0; i < 900; i++) {
+      const x = r() * w, y = h * (0.72 + r() * 0.28), s = 5 + r() * 13, k = 0.45 + r() * 0.6;
+      both(x, (px) => { g.fillStyle = shade(k); g.beginPath(); g.ellipse(px, y, s, s * 0.8, 0, 0, TAU); g.fill(); });
+    }
+    g.fillStyle = shade(0.5); g.fillRect(0, h * 0.86, w, h * 0.14);
+  }, true);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+function initTreeline() {
+  const ring = (tex, order) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true),
+      new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.BackSide }));
+    m.frustumCulled = false; m.renderOrder = order; m.visible = false;
+    scene.add(m);
+    return m;
+  };
+  treeline = [ring(treelineTexture(5, [62, 88, 44], 1), 3), ring(treelineTexture(19, [112, 140, 96], 1.25), 4)];
+}
+const FOREST_FLOOR = new THREE.Color(0x22301a), HOME_FLOOR = new THREE.Color(0x4a4a2a);
+function updateWoods(focus) {
+  const here = inForest(focus);
+  farGround.material.color.copy(here ? FOREST_FLOOR : HOME_FLOOR);
+  const reach = viewReach(focus.x) * CHUNK, dim = 1 - DAY.night * 0.82;
+  treeline.forEach((m, i) => {
+    m.visible = here;
+    if (!here) return;
+    const R = reach * (i ? 1.22 : 0.97), tall = i ? 96 : 62;
+    m.scale.set(R, tall * (R / 220 + 0.35), R);
+    m.position.set(focus.x, m.scale.y / 2 - 14, focus.z);
+    m.material.color.setScalar(dim);
+  });
+}
+
 // ---- 09_ambient.js
 // ============================================================ SKY, LIGHT, LIFE IN THE AIR
 const TIMES = {
@@ -8570,7 +9032,7 @@ function updateAmbient(dt, focus) {
     const d = Math.hypot(s.position.x - camera.position.x, s.position.z - camera.position.z);
     // fade out near the lens and at the edge where a shaft jumps to the other side
     const edge = Math.max(Math.abs(s.position.x - focus.x), Math.abs(s.position.z - focus.z));
-    s.material.opacity = 0.016 * (1 - DAY.night) * (1 - RAIN.level) * smooth(u.w * 1.5, u.w * 4, d) * smooth(120, 85, edge);
+    s.material.opacity = (inForest(focus) ? 0.03 : 0.016) * (1 - DAY.night) * (1 - RAIN.level) * smooth(u.w * 1.5, u.w * 4, d) * smooth(120, 85, edge);
   }
 
   const p = pollen.geometry.attributes.position, c = camera.position;
@@ -9254,7 +9716,7 @@ function initScenery() {
 
 const _am = new THREE.Matrix4();
 function updateScenery(dt, focus) {
-  const show = !!QS.life && !inForest(focus), t = U.time.value;
+  const show = !!QS.life, t = U.time.value, wood = inForest(focus), k = wood ? 0.3 : 1;
   AIR.leaves.visible = AIR.seeds.visible = show;
   for (const d of AIR.dragons) d.g.visible = show;
   for (const f of AIR.flutter) f.g.visible = show;
@@ -9266,7 +9728,7 @@ function updateScenery(dt, focus) {
     f.p.x = wrap(f.p.x + (Math.sin(t * 1.1 + f.ph) * 3 + 0.8) * dt, focus.x, 160);
     f.p.z = wrap(f.p.z + Math.cos(t * 0.9 + f.ph) * 3 * dt, focus.z, 160);
     if (f.p.y < heightAt(f.p.x, f.p.z) + 0.4) f.p.y = focus.y + 45 + Math.random() * 40;
-    _am.copy(mat4(f.p.x, f.p.y, f.p.z, Math.sin(t * 1.7 + f.ph) * 0.9, t * 0.6 + f.ph, Math.cos(t * 1.3 + f.ph) * 0.7, f.s, f.s, f.s));
+    _am.copy(mat4(f.p.x, f.p.y, f.p.z, Math.sin(t * 1.7 + f.ph) * 0.9, t * 0.6 + f.ph, Math.cos(t * 1.3 + f.ph) * 0.7, f.s * k, f.s * k, f.s * k));
     AIR.leaves.setMatrixAt(i, _am);
   });
   AIR.leaves.instanceMatrix.needsUpdate = true;
@@ -9281,11 +9743,12 @@ function updateScenery(dt, focus) {
 
   // dragonflies hang still, then dart
   for (const d of AIR.dragons) {
+    d.g.scale.setScalar(0.85 * k);
     d.wait -= dt;
     if (d.wait <= 0 || Math.hypot(d.goal.x - focus.x, d.goal.z - focus.z) > 150) {
       d.wait = 1.2 + Math.random() * 3;
       const x = focus.x + (Math.random() - 0.5) * 130, z = focus.z + (Math.random() - 0.5) * 130;
-      d.goal.set(x, heightAt(x, z) + 12 + Math.random() * 20, z);
+      d.goal.set(x, heightAt(x, z) + (12 + Math.random() * 20) * k, z);
       if (d.g.position.distanceTo(d.goal) > 220) d.g.position.copy(d.goal);
     }
     const dx = d.goal.x - d.g.position.x, dz = d.goal.z - d.g.position.z;
@@ -9298,7 +9761,8 @@ function updateScenery(dt, focus) {
     if (Math.hypot(f.cx - focus.x, f.cz - focus.z) > 180) { f.cx = focus.x + (Math.random() - 0.5) * 130; f.cz = focus.z + (Math.random() - 0.5) * 130; }
     const a = t * f.spd + f.ph;
     const nx = f.cx + Math.cos(a) * f.rad + Math.sin(a * 3.1) * 4, nz = f.cz + Math.sin(a * 1.3) * f.rad;
-    const ny = heightAt(f.cx, f.cz) + f.h + Math.sin(a * 5) * 3 + Math.sin(t * 6 + f.ph);
+    f.g.scale.setScalar(0.42 * k);
+    const ny = heightAt(f.cx, f.cz) + (f.h + Math.sin(a * 5) * 3) * k + Math.sin(t * 6 + f.ph) * k;
     const dx = nx - f.g.position.x, dz = nz - f.g.position.z;
     if (dx * dx + dz * dz > 1e-6 && dx * dx + dz * dz < 100) f.g.rotation.y = Math.atan2(dx, dz);
     f.g.position.set(nx, ny, nz);
@@ -9589,6 +10053,17 @@ function wireUI() {
     };
     $('travel').appendChild(b);
   }
+  for (const p of FOREST_PLACES) {
+    const b = document.createElement('button');
+    b.textContent = 'Forest: ' + p.name;
+    b.onclick = () => {
+      play();
+      if (!inForest(P.pos)) morphInto('mole');
+      teleport(p.x, p.z + p.r * 0.75, p.x, p.z);
+      updateChunks(P.pos.x, P.pos.z, 14);
+    };
+    $('travel').appendChild(b);
+  }
   const cross = document.createElement('button');
   cross.textContent = 'The Forest (as a mole)';
   cross.onclick = () => { play(); morphInto('mole'); };
@@ -9738,6 +10213,7 @@ function frame(now) {
   updateWeather(dt, P.pos);
   updateAmbient(dt, P.pos);
   updateScenery(dt, P.pos);
+  updateWoods(P.pos);
   updateAudio(dt);
   updateHUD(dt);
   renderFrame();
@@ -9771,9 +10247,11 @@ async function boot() {
   await say('Growing grass and mushrooms...');
   buildKit();
   buildExtraKit();
+  buildWoodsKit();
   await say('Filling the sky...');
   initAmbient();
   initScenery();
+  initTreeline();
   await say('Building the wild...');
   buildLandmarks();
   ant = buildAnt(P.sp.look);
