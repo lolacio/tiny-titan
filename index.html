@@ -160,7 +160,7 @@ body.touch #where{top:calc(18px + env(safe-area-inset-top))}
 body.touch #menubtn{top:calc(14px + env(safe-area-inset-top));font-size:17px;padding:12px 22px}
 body.touch #compass{top:calc(14px + env(safe-area-inset-top))}
 body.touch #vitals{top:calc(76px + env(safe-area-inset-top));bottom:auto}
-body.touch #fps{top:calc(196px + env(safe-area-inset-top));bottom:auto;left:20px;right:auto}
+body.touch #fps{top:calc(232px + env(safe-area-inset-top));bottom:auto;left:20px;right:auto}
 body.touch #ability{right:auto;left:50%;transform:translateX(-50%);bottom:70px;text-align:center;white-space:nowrap}
 body.touch #ability .cd,body.touch #ability .wing{margin-left:auto;margin-right:auto}
 @media (max-width:1000px){body.touch #compass{top:calc(70px + env(safe-area-inset-top));width:300px}
@@ -189,6 +189,24 @@ body.touch #bossbar{top:calc(66px + env(safe-area-inset-top))}
 body.touch #huntcard{top:calc(74px + env(safe-area-inset-top))}
 @media (max-width:1000px){body.touch #huntcard{top:calc(122px + env(safe-area-inset-top))}}
 @media (max-height:520px){#huntcard{display:none}}
+#mutchoices{display:flex;gap:18px;justify-content:center;align-items:stretch;flex-wrap:wrap;margin-top:10px}
+#mutchoices button{width:300px;padding:20px 18px;border-radius:20px;background:rgba(14,22,8,.94);border:2px solid rgba(217,231,122,.45);letter-spacing:0}
+#mutchoices button:hover{border-color:#f0dc8a;background:rgba(44,58,22,.95);transform:translateY(-4px)}
+#mutchoices button.pad{outline:4px solid #fff3b0}
+#mutchoices svg{width:72px;height:72px;color:#d9e77a}
+#mutchoices b{display:block;font-size:23px;margin-top:10px;letter-spacing:.08em}
+#mutchoices em,#mutchoices span,#mutchoices u,#mutchoices i{display:block;font-style:normal;text-decoration:none;margin-top:9px;line-height:1.5}
+#mutchoices em{font-size:15px}
+#mutchoices span{font-size:14px;color:#ffe08a}
+#mutchoices u{font-size:13px;color:#ff9a86}
+#mutchoices i{font-size:11px;opacity:.6;letter-spacing:.14em}
+#muts{display:flex;flex-wrap:wrap;gap:5px}
+#muts div{position:relative;width:26px;height:26px;border-radius:7px;background:rgba(10,18,6,.7);border:1px solid rgba(217,231,122,.4)}
+#muts svg{position:absolute;left:4px;top:4px;width:18px;height:18px;color:#d9e77a}
+#muts i{position:absolute;right:1px;bottom:-3px;font-style:normal;font-size:10px;color:#ffe08a}
+#mymuts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+#mymuts div{display:flex;align-items:center;gap:5px;font-size:12px;padding:5px 10px;border-radius:20px;background:rgba(10,18,6,.6);border:1px solid rgba(225,215,140,.25)}
+#mymuts svg{width:16px;height:16px;color:#d9e77a}
 #huntlist{width:520px;max-width:100%;margin:0 auto}
 .huntbonus{font-size:12px;opacity:.75;margin:5px 0 8px}
 #huntlist button.huntrow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;margin:6px 0;padding:8px 12px;border-radius:12px;cursor:default;letter-spacing:0;background:rgba(14,22,8,.9)}
@@ -215,6 +233,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div class="stack">
    <button class="big" id="play" disabled>LOADING</button>
    <button class="big hidden" id="morphnow">MORPH</button>
+   <button class="big hidden" id="mutnow">MUTATE</button>
    <button class="wide" data-view="hunts">Hunts &amp; Bosses</button>
    <button class="wide" data-view="upgrade" id="upbtn">Upgrade Morphs</button>
    <button class="wide" data-view="shop" id="shopbtn">Shop</button>
@@ -226,6 +245,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
    <button class="wide" data-view="settings">Graphics &amp; Options</button>
    <button class="wide admin" data-view="admin">Admin</button>
   </div>
+  <div id="mymuts" class="hidden"></div>
   <div id="lastrun" class="hidden"></div>
   <div id="loading">Needs an internet connection the first time</div>
   <div class="keys">WASD move &middot; Mouse look &middot; Shift dash &middot; R dodge &middot; Space jump &middot; Left click bite, hold for a heavy blow &middot; Q / right click special &middot; C stop flying &middot; M morph &middot; E struggle &middot; F full screen &middot; Esc menu<br>
@@ -258,6 +278,10 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <h1 class="small">MORPH</h1><div class="sub">CHOOSE WHAT YOU BECOME</div>
   <div id="choices"></div>
   <button class="back" data-view="home">Not yet</button>
+ </section>
+ <section id="v-mutate" class="hidden">
+  <h1 class="small">MUTATION</h1><div class="sub">PICK ONE. IT LASTS UNTIL THIS RUN ENDS</div>
+  <div id="mutchoices"></div>
  </section>
  <section id="v-index" class="hidden">
   <h1 class="small">CREATURE INDEX</h1><div class="sub">RED RINGS MARK THE WEAK POINTS</div>
@@ -296,6 +320,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
   <div class="card"><div class="lbl">TIME OF DAY</div>
    <div class="row" id="todrow"><button data-t="morning">Morning</button><button data-t="noon">Noon</button><button data-t="evening">Evening</button><button data-t="dusk">Dusk</button><button data-t="night">Night</button></div>
    <div class="row"><button id="cycle">Day moves: on</button><button id="rain">Rain: start or stop</button></div></div>
+  <div class="card"><div class="lbl">MUTATIONS</div><div class="row"><button id="givemut">Give a mutation pick</button><button id="nomuts">Remove all mutations</button></div></div>
   <div class="card"><div class="lbl">BOSSES AND HUNTS</div><div class="row" id="bossrow"></div><div class="row"><button id="finishhunts">Finish the three open hunts</button></div></div>
   <div class="card"><div class="lbl">GIANTS</div><div class="row" id="giantrow"></div></div>
   <div class="card"><div class="lbl">COINS AND UPGRADES</div><div class="row"><button id="givecoins">Give 1000 coins</button><button id="unlockall">Unlock all upgrades: off</button><button id="wipe">Reset coins, upgrades and discoveries</button></div></div>
@@ -324,7 +349,7 @@ body.touch #fullhud{top:calc(14px + env(safe-area-inset-top))}
  <div id="hint"></div>
  <div id="fps"></div>
  <div id="hurt"></div>
- <div id="vitals"><div id="points">POINTS 0</div><div id="heat"></div><span>HEALTH</span><div class="bar"><i id="hpbar"></i></div><span id="morphlabel">MORPH</span><div class="bar"><i id="foodbar"></i></div></div>
+ <div id="vitals"><div id="points">POINTS 0</div><div id="heat"></div><span>HEALTH</span><div class="bar"><i id="hpbar"></i></div><span id="morphlabel">MORPH</span><div class="bar"><i id="foodbar"></i></div><div id="muts"></div></div>
  <div id="target"><b></b><div class="bar"><i></i></div></div>
  <div id="bossbar"><b></b><div class="bar"><i></i></div></div>
  <div id="huntcard"></div>
@@ -2136,7 +2161,7 @@ const P = {
   vel: V3(), grounded: false, water: false, thin: false, speed: 0, stamina: 1, tired: false, stun: 0, burst: 0, burrow: 0, bite: 0, stepT: 0, rippleT: 0,
   heading: V3(), latch: false, lastIn: null, turn: 0,
   r: 0.5, flying: false, wing: 1, cd: 0, shield: 0, stealth: 0, strikeT: 0, struck: false, spraying: 0, tick: 0,
-  dodge: 0, safe: 0, dodgeCd: 0, dodgeDir: V3(), charge: 0, heavyCd: 0,
+  dodge: 0, safe: 0, dodgeCd: 0, dodgeDir: V3(), dodgedAt: -9, charge: 0, heavyCd: 0, jumped: false,
 };
 // The camera never tilts: it is a yaw and a pitch in the world. On steep surfaces it stops following the
 // ant's footing and instead swings round to watch from the side, pulled back (climb mode).
@@ -2332,7 +2357,7 @@ function updatePlayer(dt) {
 
   if (input.bite) { if (P.bite <= 0) { P.bite = 1; sfxBite(); playerBite(); } input.bite = false; }
   P.bite = Math.max(0, P.bite - dt * 4);
-  speed *= updateHeavy(dt);
+  speed *= updateHeavy(dt) * mutSpeed();
   P.dodge = Math.max(0, P.dodge - dt); P.safe = Math.max(0, P.safe - dt); P.dodgeCd = Math.max(0, P.dodgeCd - dt);
   if (input.dodge) { input.dodge = false; startDodge(moving ? _move : null); }
   updateSpecial(dt);
@@ -2340,7 +2365,8 @@ function updatePlayer(dt) {
     input.land = false;
     if (P.flying) { P.flying = false; P.vel.x *= 0.4; P.vel.z *= 0.4; P.vel.y = Math.min(P.vel.y, 0); note('Wings folded'); }
   }
-  if (P.grounded) { P.flying = false; P.wing = Math.min(1, P.wing + dt / 3); }
+  if (P.grounded) { P.flying = false; P.jumped = false; P.wing = Math.min(1, P.wing + dt / 3); }
+  else if (input.jump && mut('jump') && !sp.fly && !P.jumped) { P.jumped = true; P.vel.y = sp.jump; input.jump = false; sfxJump(); }
   else if (input.jump && sp.fly && !P.flying && P.wing > 0.15) { P.flying = true; P.strikeT = 0; P.vel.y = Math.max(P.vel.y, 3); input.jump = false; }
 
   const before = P.pos.clone(), upBefore = P.up.clone();
@@ -2454,7 +2480,8 @@ function startDodge(wish) {
   if (P.dodgeCd > 0 || P.stun > 0 || P.burrow > 0 || P.shield > 0) return;
   P.dodgeDir.copy(wish || P.fwd);
   if (!wish) P.dodgeDir.negate();
-  P.dodge = 0.2; P.safe = 0.38; P.dodgeCd = DODGE_WAIT; P.charge = 0;
+  const far = mut('longdodge');
+  P.dodge = far ? 0.28 : 0.2; P.safe = far ? 0.55 : 0.38; P.dodgeCd = DODGE_WAIT * mutRecharge(); P.dodgedAt = U.time.value; P.charge = 0;
   if (!P.grounded) P.vel.addScaledVector(P.dodgeDir, P.sp.speed * 2);
   spray(P.pos, 0xb8a888, 8, 3, true);
   sfx('leap');
@@ -2466,7 +2493,7 @@ function updateHeavy(dt) {
   if (P.stun > 0 || P.burrow > 0 || P.heavyCd > 0) P.charge = 0;
   else if (holding) P.charge += dt;
   else {
-    if (P.charge >= CHARGE_FULL) { P.bite = 1; P.heavyCd = 0.8; sfxBite(); sfx('snap', null, 1.5); playerBite(2.5); }
+    if (P.charge >= CHARGE_FULL) { P.bite = 1; P.heavyCd = 0.8; sfxBite(); sfx('snap', null, 1.5); playerBite(2.5); if (mut('spit')) spitAcid(); }
     P.charge = 0;
   }
   return P.charge > CHARGE_SHOW ? 0.5 : 1;
@@ -2951,7 +2978,7 @@ function walkOn(c, dist) {
 const NEST = V3(0, 0, -12), SAFE_R = 24;
 const LIFE = {
   list: [], foods: [], nextId: 1, hp: 40, food: 0, points: 0, earned: 0, ready: false, sinceHit: 9, flash: 0, shake: 0, dead: 0,
-  target: null, targetT: 0, targetPart: '', heat: 0, forceElite: false, bites: 0, boss: null, bossWait: 0, beat: [], hinted: [], note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
+  target: null, targetT: 0, targetPart: '', heat: 0, forceElite: false, bites: 0, boss: null, bossWait: 0, beat: [], hinted: [], muts: {}, picks: 0, offer: null, quiet: 0, packAt: 0, note: '', noteT: 0, fightT: 10, legT: 0, venom: 0, held: null, centiBack: 0, spawnT: 0, eventT: 18, frame: 0, god: false, frozen: false, trails: [],
 };
 const FOODS = {
   seed:   { name: 'Seed',      food: 7,  heal: 3,  color: 0xc9a25a, sx: 0.2,  sy: 0.15, sz: 0.34 },
@@ -2985,11 +3012,13 @@ function makeElite(c) {
 }
 
 // ---------- danger: rises the longer you live and the more you kill
-const heatLevel = () => Math.min(5, Math.floor(LIFE.heat / 100));
+const heatBase = () => Math.min(5, Math.floor(LIFE.heat / 100));
+// power has a price: every four mutations count as one more level of danger
+const heatLevel = () => Math.min(5, heatBase() + Math.floor(mutCount() / 4));
 function addHeat(amount) {
-  const before = heatLevel();
+  const before = heatBase();
   LIFE.heat += amount;
-  if (heatLevel() > before) { toast('Danger rises'); sfx('alert', null, 1.4); tip('danger'); }
+  if (heatBase() > before) { toast('Danger rises'); sfx('alert', null, 1.4); tip('danger'); oweMutation(); }
 }
 
 // ---------- one message at a time: the rest wait their turn
@@ -3026,7 +3055,7 @@ function clearToasts() { toastQueue.length = 0; toastT = 0; $('toast').classList
 // ---------- how to play: each tip appears once, the first time it matters, and all are kept in the menu
 const ctl = (padName, touchName, key) => pad.active ? padName : touch.on ? touchName : key;
 const HELP = [
-  ['dodge', 'Dodge', () => `When the ! turns red, press ${ctl('Circle', 'Dodge', 'R')} to dodge. For a moment nothing can touch you.`],
+  ['dodge', 'Dodge', () => `When the ! turns red, press ${ctl('Circle', 'the Dodge button', 'R')}. For a moment nothing can touch you.`],
   ['open', 'Openings', () => 'An attacker that misses is left open (it wobbles). Hit it then for extra damage.'],
   ['heavy', 'Heavy blow', () => `Hold ${ctl('Square', 'Bite', 'the left mouse button')} until the bar is full, then let go: a heavy blow that staggers.`],
   ['weak', 'Weak points', () => 'Armour turns your jaws. Put the crosshair on a weak point; the Creature Index shows where they are.'],
@@ -3035,6 +3064,7 @@ const HELP = [
   ['elite', 'Elites', () => 'Elite hunters are bigger, darker and hit harder. They are worth much more.'],
   ['hunts', 'Hunts', () => 'Hunts pay coins. The three on screen are open now; every one is listed under Hunts in the menu.'],
   ['boss', 'Bosses', () => 'A boss! Dodge its attack, then hit its weak points. To escape, run far away.'],
+  ['mutation', 'Mutations', () => 'You pick a mutation at every morph and when danger rises. They last until the run ends; many of them draw more hunters.'],
 ];
 function tip(id) {
   const seen = store.get('tips', []);
@@ -3086,6 +3116,7 @@ function bankRun() {
 // a new life: full health, nothing eaten, no one on your tail
 function resetRun() {
   if (inForest(P.pos)) { LIFE.list = []; LIFE.foods = []; }
+  clearMutations();
   setForm('workerAnt');   // every new run starts as small as it gets
   LIFE.points = 0; LIFE.banked = false; LIFE.strong = false;
   LIFE.hp = P.sp.hp; LIFE.food = 0; LIFE.ready = false; LIFE.dead = 0; LIFE.sinceHit = 9; LIFE.flash = LIFE.shake = 0;
@@ -3342,12 +3373,14 @@ function hurtPlayer(dmg, from) {
   from.landed = true;
   dmg *= from.power || 1;
   if (P.shield > 0) { dmg *= 0.12; note('Your shell takes it'); sfx('armour'); }
+  dmg *= 1 - 0.25 * mut('plates');
   LIFE.hp -= dmg; LIFE.sinceHit = 0; P.stealth = 0;
   const at = V3().copy(P.pos).addScaledVector(P.up, 0.35);
   spray(at, ICHOR.player, 6 + (dmg | 0), 6); stain(at, ICHOR.player, 0.22);
   if (dmg >= 12 || LIFE.hp < P.sp.hp * 0.45 && Math.random() < 0.5) loseLeg(); LIFE.flash = Math.min(1, 0.35 + dmg / 30); LIFE.shake = Math.min(0.5, dmg * 0.022);
   sfx('hurt'); sfx('snap', from.pos);
   if (BEASTS[from.kind] && BEASTS[from.kind].venom) { LIFE.venom = BEASTS[from.kind].venom; note('Poisoned'); }
+  mutHurt(from);
   if (LIFE.hp <= 0) {
     LIFE.hp = 0; LIFE.dead = 3.4;
     bankRun();
@@ -3371,15 +3404,18 @@ function hurtBeast(c, dmg, by, hit) {
   if (def.boss && by !== 'player') dmg = Math.min(dmg * 0.1, c.hp - 1);
   if (c.curl > 0 && !c.cracked) { sfx('shell', c.pos); if (by === 'player') note(kind === 'snail' ? 'Hiding in its shell' : 'Curled up tight'); return; }
   if (kind === 'antlion') c.sinceHurt = 2.5;
-  const hard = pt.armour && !c.cracked, clamped = c.clamp > 0 && !c.cracked;
+  if (by === 'player') dmg *= mutDamage(c);
+  const through = by === 'player' && pierces();   // a crushing blow ignores armour
+  const hard = pt.armour && !c.cracked && !through, clamped = c.clamp > 0 && !c.cracked && !through;
   // against something far bigger than you, only the weak points really hurt
   const thick = by === 'player' && def.big && maxHp(c) > P.sp.baseHp * 2.5 && !pt.weak && !(pt.armour && c.cracked) ? 0.35 : 1;
   const open = by === 'player' && c.dazed > 0 ? 1.75 : 1;   // it missed you and has not recovered
-  const real = dmg * (pt.armour && c.cracked ? 1 : pt.m) * thick * open * (clamped ? 0.12 : 1), at = partPos(c, pt, V3());
+  const real = dmg * (pt.armour && (c.cracked || through) ? 1 : pt.m) * (through ? 1 : thick) * open * (clamped ? 0.12 : 1), at = partPos(c, pt, V3());
   c.hp -= real; c.hurt = 0.14;
   if (by === 'player' && open > 1 && !c.openHit) { c.openHit = true; huntEvent('open'); }
   if (by === 'player') {
     note(clamped ? 'Clamped down tight' : pt.weak ? (open > 1 ? 'WEAK POINT, WIDE OPEN!' : 'WEAK POINT!') : hard ? 'Deflected by armour' : open > 1 ? 'OPEN! Extra damage' : pt.n);
+    if (ambushed && !hard) note(pt.weak ? 'AMBUSH ON A WEAK POINT!' : 'AMBUSH!');
     if (hard) tip('weak');
     else if (++LIFE.bites === 6) tip('heavy');
   }
@@ -3509,7 +3545,11 @@ function playerBite(power = 1) {
   const hit = biteTarget(aim);
   reachBonus = 0;
   if (hit) {
+    const before = hit.c.hp;
+    heavyNow = heavy;
     hurtBeast(hit.c, P.sp.damage * power * strikeBonus(), 'player', hit.pt);
+    heavyNow = false;
+    mutBite(hit.c, Math.max(0, before - Math.max(0, hit.c.hp)));
     if (heavy) stagger(hit.c);
     LIFE.target = hit.c; LIFE.targetT = 3;
     return;
@@ -3555,7 +3595,7 @@ function watchAttack(c, d) {
     c.aimed = c.foe === 'player' || !c.foe && def.team === 'enemy' && d < def.reach + 4;
     if (c.aimed && d < 14) tip('dodge');
   } else if (!attacking && c.attacking && c.aimed && !c.landed && !c.fly && !c.free && LIFE.dead <= 0 && P.stealth <= 0 && (def.boss || d < def.reach + def.r + 7)) {
-    if (P.dodgeCd > DODGE_WAIT - 0.8) { note('DODGED'); huntEvent('dodge'); }   // it missed because you got out of the way
+    if (U.time.value - P.dodgedAt < 0.8) { note('DODGED'); huntEvent('dodge'); }   // it missed because you got out of the way
     c.dazed = 1.2; c.openHit = false; c.cool = Math.max(c.cool, 1.2);
     tip('open');
   }
@@ -3589,7 +3629,8 @@ function startFight() {
   return true;
 }
 function eat(amount, heal, cls) {
-  LIFE.hp = Math.min(P.sp.hp, LIFE.hp + heal);
+  LIFE.hp = Math.min(P.sp.hp, LIFE.hp + heal * (1 + mut('scavenger')));
+  amount *= 1 + 0.25 * mut('scavenger');
   sfx('chew');
   const share = payOf(cls);
   if (!share) { note('Too small to feed you'); tip('small'); return; }
@@ -3635,6 +3676,7 @@ function steer(c, dt, goal, speed, away) {
   if (c.avoid > 0) { c.avoid -= dt; _tg.copy(c.fwd); }
   if (_tg.lengthSq() > 0.001) c.fwd.lerp(_tg.normalize(), Math.min(1, dt * (c.kind === 'beetle' ? 2.2 : 8))).normalize();
   speed *= c.slow * (c.rush > 0 ? 1.8 : 1) * (c.pin > 0 ? BEASTS[c.kind].big ? 0.45 : 0 : 1);   // pinned by a soldier's jaws
+  if (c.snared > 0) speed *= 0.55;   // tangled in your silk
   c.vel = speed;
   if (!walkBeast(c, speed * dt)) {
     c.fwd.applyAxisAngle(c.up, (Math.random() < 0.5 ? 1 : -1) * (1.4 + Math.random()));
@@ -3701,6 +3743,7 @@ function wander(c, dt, def, speed) {
 function think(c, dt) {
   const def = BEASTS[c.kind];
   c.cool = Math.max(0, c.cool - dt);
+  if (c.snared > 0) c.snared -= dt;
   c.pin = Math.max(0, c.pin - dt); c.rush = Math.max(0, c.rush - dt);
   if (c.free) { flyClear(c, dt); return; }
   if (def.boss) { thinkBoss(c, dt); return; }
@@ -3860,6 +3903,7 @@ function updateLife(dt) {
 
   updateBoss();
   updateHunts(dt);
+  updateMutations(dt);
   if (!LIFE.frozen && !LIFE.boss) {
     LIFE.fightT -= dt;
     if (LIFE.fightT <= 0) LIFE.fightT = startFight() ? 16 + Math.random() * 18 : 6;
@@ -6552,7 +6596,7 @@ function showWorker(on) {
 function setForm(id) {
   const sp = statsOf(id);
   if (!MORPH.worker) MORPH.worker = ant;
-  P.sp = sp; P.r = sp.r;
+  P.sp = mutated(sp); P.r = sp.r;
   ant = sp.body ? buildMorphBody(sp.body) : MORPH.worker;
   showWorker(!sp.body);
   applyLook();
@@ -6612,7 +6656,8 @@ function buildMorphChoices() {
     add('span', 'Abilities: ' + sp.abilities.map(x => ABILITY_NAMES[x]).join(', '));
     add('em', sp.traits);
     add('i', sp.special ? 'Special: ' + SPECIALS[sp.special].name : 'No special attack');
-    card.onclick = () => { if (!LIFE.ready) return; morphInto(id); play(); };
+    // every morph brings a mutation: its cards follow straight on
+    card.onclick = () => { if (!LIFE.ready) return; morphInto(id); oweMutation(); if (LIFE.picks) showView('mutate'); else play(); };
     box.appendChild(card);
   }
 }
@@ -6773,6 +6818,7 @@ function updateSpecial(dt) {
 }
 // venom keeps working after the sting
 function updatePoison(c, dt) {
+  updateVenomJaws(c, dt);
   if (!(c.poison > 0)) return;
   c.poison -= dt; c.ptick -= dt;
   if (c.ptick > 0) return;
@@ -6840,7 +6886,7 @@ const SAVE = {
 };
 const upgradesOf = (id) => Object.assign({ hp: 0, damage: 0, stamina: 0 }, SAVE.upgrades[id]);
 const pointBonus = () => 1 + POINT_STEP * SAVE.morePoints;
-const cooldownOf = (id) => SPECIALS[id].cd * (1 - RECHARGE_STEP * SAVE.recharge);
+const cooldownOf = (id) => SPECIALS[id].cd * (1 - RECHARGE_STEP * SAVE.recharge) * mutRecharge();
 const morePointsPrice = () => Math.round(100 * Math.pow(1.6, SAVE.morePoints) / 5) * 5;
 const canUpgrade = (id) => SAVE.unlockAll || foundSet().has(id);
 
@@ -7861,6 +7907,233 @@ function resetHunts() {
   applyLook();
 }
 
+// ---- 099k_mutations.js
+// ============================================================ MUTATIONS
+// At every morph, and each time the danger rises, you pick one of three. They stack, stay through
+// morphs and are lost when the run ends. Holding many makes the hunters bolder.
+
+const mut = (id) => LIFE.muts[id] || 0;
+const mutCount = () => Object.values(LIFE.muts).reduce((a, n) => a + n, 0);
+const num = (v) => Math.round(v);
+
+// what each does. line(n): before -> after, going from level n to n + 1. d, hp, v: your own numbers now
+const MUTATIONS = {
+  venom:      { name: 'Venom Jaws', max: 3, icon: 'drop', text: 'Your bites poison what they hit for a few seconds.',
+    line: (n, s) => `Poison ${num(s.damage * 0.2 * n)} → ${num(s.damage * 0.2 * (n + 1))} a second` },
+  thorns:     { name: 'Thorn Shell', max: 3, icon: 'thorn', text: 'Whatever bites you gets hurt for it.',
+    line: (n, s) => `Hurts the attacker for ${num(s.damage * 0.8 * n)} → ${num(s.damage * 0.8 * (n + 1))}` },
+  blood:      { name: 'Blood Feeder', max: 3, icon: 'heart', text: 'Every bite gives you back some health.',
+    line: (n) => `Heals ${8 * n}% → ${8 * (n + 1)}% of the damage you bite` },
+  jump:       { name: 'Second Jump', max: 1, icon: 'jump', text: 'Press jump again in the air.', fits: (sp) => !sp.fly },
+  recovery:   { name: 'Quick Recovery', max: 3, icon: 'clock', text: 'Dodge and special attack are ready sooner.',
+    line: (n) => `Waiting time ${100 - 20 * n}% → ${100 - 20 * (n + 1)}%` },
+  plates:     { name: 'Armour Plates', max: 2, icon: 'shield', text: 'You take much less damage.', cost: 'You move 10% slower',
+    line: (n) => `Damage taken ${100 - 25 * n}% → ${100 - 25 * (n + 1)}%` },
+  glass:      { name: 'Glass Jaws', max: 2, icon: 'fang', text: 'You hit far harder.', cost: 'You lose a quarter of your health',
+    line: (n, s, base) => `Damage ${num(s.damage)} → ${num(s.damage + base.damage * 0.4)}  ·  Health ${s.hp} → ${num(s.hp - base.hp * 0.25)}` },
+  snare:      { name: 'Silk Snare', max: 1, icon: 'web', text: 'What you bite is tangled and walks slowly for 3 seconds.' },
+  spit:       { name: 'Acid Spit', max: 2, icon: 'spray', text: 'Your heavy blow also sprays acid ahead of you.',
+    line: (n, s) => `Acid ${num(s.damage * 1.2 * n)} → ${num(s.damage * 1.2 * (n + 1))} damage` },
+  pack:       { name: 'Pack Caller', max: 1, icon: 'pack', text: 'When you are badly hurt, soldier ants run to help.' },
+  ambush:     { name: 'Ambusher', max: 2, icon: 'eye', text: 'Hit harder from behind, or before it has turned on you.',
+    line: (n) => `Extra damage ${60 * n}% → ${60 * (n + 1)}%` },
+  regrow:     { name: 'Regrowth', max: 2, icon: 'leaf', text: 'Health comes back even in the middle of a fight.',
+    line: (n) => `${n}% → ${n + 1}% of your health every second` },
+  adrenaline: { name: 'Adrenaline', max: 2, icon: 'bolt', text: 'Below 40% health you hit harder and run faster.',
+    line: (n) => `Extra damage ${30 * n}% → ${30 * (n + 1)}%` },
+  longdodge:  { name: 'Long Dodge', max: 1, icon: 'dodge', text: 'Your dodge goes further and protects you longer.' },
+  crush:      { name: 'Crushing Blow', max: 2, icon: 'hammer', text: 'Your heavy blow goes straight through armour.',
+    line: (n) => `Heavy blow +${40 * n}% → +${40 * (n + 1)}% damage` },
+  scavenger:  { name: 'Scavenger', max: 2, icon: 'bone', text: 'Food heals you more and is worth more points.',
+    line: (n) => `Healing +${100 * n}% → +${100 * (n + 1)}%  ·  Points +${25 * n}% → +${25 * (n + 1)}%` },
+};
+Object.assign(ICONS, {
+  drop: '<path d="M12 3c4 6 6 8.500 6 12a6 6 0 01-12 0c0-3.500 2-6 6-12z"/>',
+  thorn: '<path d="M12 3l2.500 6 6.500 3-6.500 3-2.500 6-2.500-6L3 12l6.500-3z"/>',
+  heart: '<path d="M12 20S3 14.500 3 8.500a4.500 4.500 0 019-1 4.500 4.500 0 019 1C21 14.500 12 20 12 20z"/>',
+  jump: '<path d="M6 12l6-6 6 6M6 19l6-6 6 6"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l4 2"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',
+  fang: '<path d="M4 6h16M6 6c0 7 2 11 4 13 0-6 1-9 2-13M18 6c0 7-2 11-4 13"/>',
+  web: '<path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18M8 12l4-4 4 4-4 4z"/>',
+  spray: '<path d="M3 12h6M12 8l8-3M12 12h9M12 16l8 3M7 9l2 3-2 3"/>',
+  pack: '<circle cx="7" cy="9" r="3"/><circle cx="17" cy="9" r="3"/><circle cx="12" cy="17" r="3"/>',
+  eye: '<path d="M3 12c3-5 6-6.500 9-6.500s6 1.500 9 6.500c-3 5-6 6.500-9 6.500S6 17 3 12z"/><circle cx="12" cy="12" r="2.500"/>',
+  leaf: '<path d="M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l8-8"/>',
+  bolt: '<path d="M13 3L5 14h6l-1 7 9-12h-6z"/>',
+  hammer: '<path d="M5 5h10v6H5zM15 8h4M10 11v10"/>',
+  bone: '<path d="M8 16l8-8M8 16a2.500 2.500 0 10-2 3.500 2.500 2.500 0 003.500-2M16 8a2.500 2.500 0 102-3.500 2.500 2.500 0 00-3.500 2"/>',
+});
+
+// your body with its mutations on
+function mutated(sp) {
+  return Object.assign({}, sp, {
+    hp: Math.round(sp.hp * (1 - 0.25 * mut('glass'))),
+    damage: Math.round(sp.damage * (1 + 0.4 * mut('glass')) * 10) / 10,
+    speed: sp.speed * (1 - 0.1 * mut('plates')),
+  });
+}
+function refreshStats() {
+  const share = LIFE.hp / P.sp.hp;
+  P.sp = mutated(statsOf(P.sp.id));
+  LIFE.hp = P.sp.hp * share;
+}
+
+// ---------- the effects
+const cornered = () => LIFE.hp < P.sp.hp * 0.4;
+const mutSpeed = () => cornered() ? 1 + 0.2 * mut('adrenaline') : 1;
+const mutRecharge = () => 1 - 0.2 * mut('recovery');
+let heavyNow = false;   // the bite being struck is a heavy one
+let ambushed = false;   // and the last one took its victim unawares
+const pierces = () => heavyNow && mut('crush') > 0;
+// extra damage on one of your blows
+function mutDamage(c) {
+  let k = 1;
+  ambushed = false;
+  if (cornered()) k *= 1 + 0.3 * mut('adrenaline');
+  if (heavyNow) k *= 1 + 0.4 * mut('crush');
+  if (mut('ambush') && !c.dead) {
+    _mv.subVectors(P.pos, c.pos).normalize();
+    if (c.foe !== 'player' || _mv.dot(c.fwd) < -0.3) { k *= 1 + 0.6 * mut('ambush'); ambushed = true; }
+  }
+  return k;
+}
+const _mv = V3();
+// after your bite has landed
+function mutBite(c, dealt) {
+  if (mut('blood')) LIFE.hp = Math.min(P.sp.hp, LIFE.hp + dealt * 0.08 * mut('blood'));
+  if (c.dead) return;
+  if (mut('venom')) { c.vjaw = 4; if (!(c.vtick > 0)) c.vtick = 1; }
+  if (mut('snare')) c.snared = 3;
+}
+function updateVenomJaws(c, dt) {
+  if (!(c.vjaw > 0) || !mut('venom')) return;
+  c.vjaw -= dt; c.vtick -= dt;
+  if (c.vtick > 0) return;
+  c.vtick = 1;
+  const hurt = P.sp.damage * 0.2 * mut('venom');
+  spray(V3().copy(c.pos).addScaledVector(c.up, BEASTS[c.kind].h), 0x9ae83a, 6, 3);
+  if (c.hp > hurt) c.hp -= hurt;
+  else { c.hp = 0.01; hurtBeast(c, 5, 'player', softPart(c)); }
+}
+const softPart = (c) => PARTS[c.kind].find(p => !p.armour && !p.hairs && !p.weak) || PARTS[c.kind][0];
+// after something has hurt you
+function mutHurt(from) {
+  if (LIFE.hp <= 0) return;
+  if (mut('thorns') && LIFE.list.includes(from) && !from.dead) hurtBeast(from, P.sp.damage * 0.8 * mut('thorns'), 'player', softPart(from));
+  if (mut('pack') && cornered() && !inForest(P.pos) && U.time.value > LIFE.packAt) {
+    LIFE.packAt = U.time.value + 45;
+    for (let i = 0; i < 4; i++) {
+      const s = surfaceAt(P.pos.x + (Math.random() - 0.5) * 10, P.pos.z + (Math.random() - 0.5) * 10, false);
+      if (!s) continue;
+      const c = makeBeast('soldier', s.point, s.normal);
+      if (LIFE.list.includes(from)) { c.foe = from; c.state = 'hunt'; c.t = 16; }
+    }
+    toast('Your sisters come running');
+    sfx('alert', P.pos, 1.8);
+  }
+}
+function spitAcid() {
+  const aim = aimAlong(), reach = 9 + extraSize() * 2;
+  for (let i = 0; i < 40 && gore.drops.length < 500; i++) {
+    const v = aim.clone().applyAxisAngle(P.up, (Math.random() - 0.5) * 0.8).multiplyScalar(14 + Math.random() * 9).addScaledVector(P.up, 2 + Math.random() * 3);
+    gore.drops.push({ p: P.pos.clone().addScaledVector(aim, 1).addScaledVector(P.up, 0.6), v, s: 0.07, color: 0x9ae83a, life: 0.45 });
+  }
+  sfx('spray');
+  for (const c of LIFE.list.slice()) {
+    if (c.dead || BEASTS[c.kind].team === 'ally') continue;
+    _mv.subVectors(c.pos, P.pos);
+    const d = _mv.length();
+    if (d > reach + BEASTS[c.kind].r || _mv.divideScalar(d || 1).dot(aim) < 0.7) continue;
+    hurtBeast(c, P.sp.damage * 1.2 * mut('spit'), 'player', softPart(c));
+  }
+}
+
+// ---------- choosing
+const eligible = (id) => mut(id) < MUTATIONS[id].max && (!MUTATIONS[id].fits || MUTATIONS[id].fits(P.sp));
+// three to choose from; they stay the same until one is taken
+function mutOffer() {
+  if (LIFE.offer && LIFE.offer.every(eligible)) return LIFE.offer;
+  const pool = Object.keys(MUTATIONS).filter(eligible), offer = [];
+  while (offer.length < 3 && pool.length) offer.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
+  return LIFE.offer = offer;
+}
+function oweMutation() {
+  if (Object.keys(MUTATIONS).some(eligible)) LIFE.picks++;
+}
+function takeMutation(id) {
+  LIFE.muts[id] = mut(id) + 1;
+  LIFE.offer = null;
+  LIFE.picks = Math.max(0, LIFE.picks - 1);
+  refreshStats();
+  sfx('morph');
+  toast(`${MUTATIONS[id].name}${mut(id) > 1 ? ' level ' + mut(id) : ''}`);
+  tip('mutation');
+  showMutIcons();
+}
+let offerShownAt = 0;
+function buildMutationCards() {
+  const box = $('mutchoices'), base = statsOf(P.sp.id);
+  box.innerHTML = '';
+  offerShownAt = performance.now();
+  for (const id of mutOffer()) {
+    const m = MUTATIONS[id], n = mut(id), card = document.createElement('button');
+    card.innerHTML = huntIcon(m.icon);
+    const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; card.appendChild(el); };
+    add('b', m.name);
+    add('em', m.text);
+    if (m.line) add('span', m.line(n, P.sp, base));
+    if (m.cost) add('u', 'But: ' + m.cost.toLowerCase());
+    add('i', m.max === 1 ? 'One level only' : n ? `Level ${n} → ${n + 1} of ${m.max}` : `New  ·  up to level ${m.max}`);
+    card.onclick = () => {
+      if (performance.now() - offerShownAt < 600 || LIFE.picks <= 0) return;   // a finger still on BITE must not choose
+      takeMutation(id);
+      if (LIFE.picks > 0) showView('mutate'); else play();
+    };
+    box.appendChild(card);
+  }
+}
+// show the cards in a quiet moment: never in the middle of a swing, a boss fight or a fall
+function updateMutations(dt) {
+  if (mut('regrow') && LIFE.dead <= 0) LIFE.hp = Math.min(P.sp.hp, LIFE.hp + P.sp.hp * 0.01 * mut('regrow') * dt);
+  if (!LIFE.picks) return;
+  const busy = LIFE.dead > 0 || LIFE.held || LIFE.boss || W.mode !== 'walk' || !P.grounded
+    || LIFE.list.some(c => !c.dead && c.foe === 'player' && (c.wind > 0 || c.dart || c.leap) && c.pos.distanceTo(P.pos) < 18);
+  LIFE.quiet = busy ? 0 : LIFE.quiet + dt;
+  if (LIFE.quiet < 1.2) return;
+  LIFE.quiet = 0;
+  openMutation();
+}
+function openMutation() {
+  if (state !== 'play' || !LIFE.picks) return;
+  if (!mutOffer().length) { LIFE.picks = 0; return; }
+  pause();
+  showView('mutate');
+}
+
+// ---------- what you hold, small pictures under your bars and by name in the pause menu
+function showMutIcons() {
+  const bar = $('muts'), list = $('mymuts');
+  bar.innerHTML = '';
+  list.innerHTML = '';
+  for (const id in LIFE.muts) {
+    const m = MUTATIONS[id], level = mut(id) > 1 ? String(mut(id)) : '';
+    const a = document.createElement('div');
+    a.innerHTML = huntIcon(m.icon) + `<i>${level}</i>`;
+    bar.appendChild(a);
+    const b = document.createElement('div');
+    b.innerHTML = huntIcon(m.icon);
+    const name = document.createElement('span');
+    name.textContent = m.name + (level ? ' ' + level : '');
+    b.appendChild(name);
+    list.appendChild(b);
+  }
+}
+function clearMutations() {
+  LIFE.muts = {}; LIFE.picks = 0; LIFE.offer = null; LIFE.quiet = 0; LIFE.packAt = 0;
+  showMutIcons();
+}
+
 // ---- 09_ambient.js
 // ============================================================ SKY, LIGHT, LIFE IN THE AIR
 const TIMES = {
@@ -8800,7 +9073,7 @@ function lockMouse() {
 }
 function play() {
   // a new run: take on anything bought since the last one
-  if (state === 'title') { P.sp = statsOf('workerAnt'); LIFE.hp = P.sp.hp; }
+  if (state === 'title') { P.sp = mutated(statsOf('workerAnt')); LIFE.hp = P.sp.hp; }
   state = 'play';
   releaseTouch();
   input.keys.clear(); input.mx = input.my = 0; input.jump = input.bite = input.special = input.land = false;
@@ -8954,7 +9227,7 @@ function showView(name) {
   view = name;
   $('coins').textContent = 'COINS ' + coinTotal();
   clearPadFocus();
-  for (const v of ['home', 'morph', 'hunts', 'upgrade', 'shop', 'tree', 'index', 'help', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
+  for (const v of ['home', 'morph', 'mutate', 'hunts', 'upgrade', 'shop', 'tree', 'index', 'help', 'settings', 'admin']) $('v-' + v).classList.toggle('hidden', v !== name);
   if (name === 'tree') buildTree();
   if (name === 'upgrade') openUpgrades();
   if (name === 'shop') openShop();
@@ -8962,7 +9235,10 @@ function showView(name) {
   if (name === 'help') buildHelp();
   if (name === 'hunts') buildHunts();
   if (name === 'morph') buildMorphChoices();
-  $('menu').classList.toggle('full', name === 'morph');   // nothing of the game shows behind the cards
+  if (name === 'mutate') buildMutationCards();
+  $('mymuts').classList.toggle('hidden', state !== 'pause');
+  $('mutnow').classList.toggle('hidden', !(state === 'pause' && LIFE.picks));
+  $('menu').classList.toggle('full', name === 'morph' || name === 'mutate');   // nothing of the game shows behind the cards
   $('menu').scrollTop = 0;
 }
 
@@ -8999,7 +9275,7 @@ function wireUI() {
   $('cycle').onclick = () => { DAY.run = !DAY.run; $('cycle').textContent = 'Day moves: ' + (DAY.run ? 'on' : 'off'); };
   $('encounter').onclick = () => { play(); spawnEncounter(); };
   $('elite').onclick = () => { play(); LIFE.forceElite = true; if (!spawnEncounter()) toast('No room here: go further from home'); LIFE.forceElite = false; };
-  $('heatup').onclick = () => { play(); addHeat(heatLevel() >= 5 ? -LIFE.heat : 100); };
+  $('heatup').onclick = () => { play(); addHeat(heatBase() >= 5 ? -LIFE.heat : 100); };
   $('tipsagain').onclick = () => { store.set('tips', []); LIFE.bites = 0; toast('Tips will show again'); play(); };
   $('fight').onclick = () => { play(); startFight(); };
   for (const [kind, label] of [['silk', 'Ambush: silk drop'], ['burst', 'Ambush: centipede'], ['pit', 'Ambush: antlion'], ['beetle', 'Ambush: beetle']]) {
@@ -9020,6 +9296,9 @@ function wireUI() {
   $('fullbtn').onclick = $('fullmenu').onclick = $('fullhud').onclick = toggleFullscreen;
   $('play').onclick = play;
   $('morphnow').onclick = () => showView('morph');
+  $('mutnow').onclick = () => showView('mutate');
+  $('givemut').onclick = () => { play(); oweMutation(); openMutation(); };
+  $('nomuts').onclick = () => { play(); clearMutations(); refreshStats(); };
   for (const id in SPECIES) {
     const b = document.createElement('button');
     b.textContent = SPECIES[id].name;
